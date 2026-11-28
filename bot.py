@@ -1359,6 +1359,11 @@ CREATE TABLE IF NOT EXISTS msg_cleanup (
 );
 CREATE INDEX IF NOT EXISTS msg_cleanup_at ON msg_cleanup (at);
 CREATE INDEX IF NOT EXISTS users_referred_by ON users (referred_by);
+CREATE TABLE IF NOT EXISTS nvz_years (
+    slug       TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS nv_months (
     slug       TEXT NOT NULL,
     y          INT NOT NULL,
@@ -4289,7 +4294,7 @@ async def _calc_hijri_month(u, hy, hm):
 
 
 async def _local_days(u, days):
-    if not nv_city(u):
+    if not uz_official(u):
         return days
     out = []
     for x in days:
@@ -6556,6 +6561,134 @@ async def nv_month(slug, y, m):
             return None
 
 
+# ── namoz-vaqti.uz: the main source for Uzbekistan (≈210 districts, a year per request) ──
+
+NVZ_DISTRICTS = [  # slug, lat, lon
+    ("andijon", 40.783, 72.351), ("andijon-shahri", 40.783, 72.351), ("asaka", 40.667, 72.250),
+    ("asaka-shahri", 40.814, 72.332), ("baliqchi", 40.867, 72.000), ("boston", 40.689, 71.925),
+    ("buloqboshi", 40.617, 72.496), ("izboskan", 40.917, 72.250), ("jalaquduq", 40.726, 72.628),
+    ("marhamat", 40.501, 72.310), ("oltinkol", 40.801, 72.163), ("paxtaobod", 40.967, 72.412),
+    ("qorgontepa", 40.734, 72.763), ("shahrixon", 40.717, 72.067), ("xojaobod", 40.667, 72.583),
+    ("xonobod-shahri", 40.801, 72.987), ("buxoro", 39.776, 64.415), ("buxoro-shahri", 39.776, 64.415),
+    ("gijduvon", 40.483, 64.772), ("jondor", 39.766, 64.148), ("kogon", 39.767, 64.571), ("kogon-shahri", 39.724, 64.545),
+    ("olot", 39.257, 64.114), ("peshku", 40.726, 63.293), ("qorakol", 40.000, 63.000), ("qorovulbozor", 39.446, 64.743),
+    ("romitan", 40.686, 62.621), ("shofirkon", 40.500, 64.333), ("vobkent", 40.000, 64.500), ("beshariq", 40.433, 70.600),
+    ("bogdod", 40.481, 71.258), ("buvayda", 40.567, 71.181), ("dangara", 40.578, 70.921), ("fargona", 40.375, 71.790),
+    ("fargona-shahri", 40.375, 71.790), ("furqat", 40.505, 70.781), ("marghilon-shahri", 40.469, 71.719),
+    ("oltiariq", 40.412, 71.519), ("ozbekiston", 40.421, 70.838), ("qoqon-shahri", 40.541, 70.947),
+    ("qoshtepa", 40.447, 71.709), ("quva", 40.513, 72.061), ("quvasoy-shahri", 40.369, 71.953), ("rishton", 40.367, 71.250),
+    ("sox", 40.036, 71.071), ("toshloq", 40.492, 71.839), ("uchkoprik", 40.547, 71.055), ("yozyovon", 40.635, 71.707),
+    ("arnasoy", 40.533, 67.852), ("baxmal", 39.792, 67.753), ("dostlik", 40.572, 68.050), ("forish", 40.459, 67.223),
+    ("gallaorol", 40.083, 67.384), ("jizzax", 40.133, 67.823), ("jizzax-shahri", 40.133, 67.823),
+    ("mirzachol", 40.667, 68.083), ("paxtakor", 40.356, 68.048), ("zafarobod", 40.358, 67.796), ("zarbdor", 40.162, 68.166),
+    ("zomin", 40.002, 68.329), ("chortoq", 41.167, 71.833), ("chust", 41.000, 71.242), ("kosonsoy", 41.167, 71.533),
+    ("mingbuloq", 40.750, 71.250), ("namangan", 41.000, 71.673), ("namangan-shahri", 41.000, 71.673),
+    ("norin", 40.917, 72.000), ("pop", 41.000, 70.833), ("toraqorgon", 40.963, 71.457), ("uchqorgon", 40.991, 72.100),
+    ("uychi", 41.033, 71.917), ("yangiqorgon", 41.527, 71.718), ("karmana", 40.048, 65.204), ("konimex", 41.005, 64.327),
+    ("navbahor", 40.200, 65.333), ("navoiy-shahri", 40.103, 65.373), ("nurota", 40.667, 66.000),
+    ("qiziltepa", 39.917, 65.000), ("tomdi", 41.620, 64.962), ("uchquduq", 42.500, 63.000), ("xatirchi", 40.193, 65.907),
+    ("zarafshon-shahri", 41.572, 64.205), ("chiroqchi", 39.205, 66.487), ("dehqonobod", 38.333, 66.667),
+    ("guzor", 38.500, 66.000), ("kasbi", 38.896, 65.395), ("kitob", 39.163, 67.012), ("koson", 39.167, 65.750),
+    ("mirishkor", 38.827, 64.920), ("muborak", 39.267, 65.167), ("nishon", 38.583, 65.583), ("qamashi", 38.715, 66.732),
+    ("qarshi", 38.840, 65.793), ("qarshi-shahri", 38.840, 65.793), ("shahrisabz", 39.005, 67.114),
+    ("shahrisabz-shahri", 39.053, 66.828), ("yakkabog", 38.885, 66.848), ("amudaryo", 42.133, 60.100),
+    ("beruniy", 42.360, 60.967), ("bozatov", 43.042, 59.344), ("chimboy", 43.000, 59.750),
+    ("chimboy-shahri", 42.487, 59.610), ("ellikqala", 42.167, 61.667), ("kegeyli", 42.785, 59.607),
+    ("kungirot", 43.059, 58.835), ("kungirot-shahri", 43.046, 58.848), ("mangit", 42.116, 60.063),
+    ("moynoq", 43.782, 59.033), ("nukus-shahri", 42.465, 59.613), ("nukus-tumani", 42.585, 59.517),
+    ("qanlikol", 42.842, 58.998), ("qoraozak", 42.107, 60.380), ("shumanay", 42.667, 58.883), ("taxiatosh", 42.337, 59.535),
+    ("taxtakopir", 43.026, 60.284), ("tortkol", 41.350, 61.369), ("tortkol-shahri", 41.562, 60.992),
+    ("xojayli", 42.417, 59.418), ("xojayli-shahri", 42.413, 59.453), ("bulungur", 39.750, 67.333),
+    ("ishtixon", 40.000, 66.500), ("jomboy", 39.750, 67.167), ("kattaqorgon", 39.950, 66.300),
+    ("kattaqorgon-shahri", 39.902, 66.268), ("narpay", 39.918, 65.989), ("nurobod", 39.667, 66.000),
+    ("oqdaryo", 39.833, 66.800), ("pastdargom", 39.650, 66.667), ("paxtachi", 39.886, 65.500), ("payariq", 40.000, 66.917),
+    ("qoshrabot", 40.333, 66.500), ("samarqand", 39.655, 66.976), ("samarqand-shahri", 39.655, 66.976),
+    ("tayloq", 39.602, 67.092), ("urgut", 39.406, 67.179), ("boyovut", 40.367, 69.000), ("guliston", 40.522, 68.780),
+    ("guliston-shahri", 40.522, 68.780), ("mirzaobod", 40.473, 68.624), ("oqoltin", 40.547, 68.318),
+    ("sardoba", 40.326, 68.303), ("sayxunobod", 40.679, 68.787), ("shirin-shahri", 40.295, 68.824),
+    ("sirdaryo", 40.803, 68.643), ("xovos", 40.244, 68.865), ("yangiyer-shahri", 40.260, 68.823), ("angor", 37.442, 67.242),
+    ("bandixon", 37.816, 67.359), ("boysun", 38.140, 67.131), ("denov", 38.346, 67.855), ("denov-shahri", 38.275, 67.895),
+    ("jarqorgon", 37.500, 67.500), ("muzrabot", 37.415, 66.855), ("oltinsoy", 38.223, 67.707), ("qiziriq", 37.647, 67.248),
+    ("qumqorgon", 37.829, 67.595), ("sariosiyo", 38.721, 67.831), ("sherobod", 37.687, 66.916), ("shorchi", 37.967, 67.875),
+    ("termiz", 37.244, 67.283), ("termiz-shahri", 37.244, 67.283), ("uzun", 38.229, 68.151), ("bektemir", 41.223, 69.333),
+    ("chilonzor", 41.274, 69.205), ("mirobod", 41.283, 69.293), ("mirzo-ulugbek", 41.066, 68.919),
+    ("olmazor", 41.257, 69.196), ("sergeli", 41.221, 69.209), ("shayxontohur", 41.321, 69.249), ("uchtepa", 40.816, 69.108),
+    ("yakkasaroy", 41.285, 69.253), ("yangihayot", 41.214, 69.214), ("yashnobod", 41.298, 69.350),
+    ("yunusobod", 41.366, 69.289), ("angren", 41.021, 70.080), ("bekobod", 40.224, 69.256),
+    ("bekobod-shahri", 40.224, 69.256), ("boka", 40.750, 69.167), ("bostonliq", 41.667, 70.000), ("chinoz", 41.002, 68.836),
+    ("chirchiq", 41.473, 69.581), ("nurafshon", 41.028, 69.346), ("ohangaron", 40.905, 69.640),
+    ("ohangaron-shahri", 40.905, 69.640), ("olmaliq", 40.846, 69.607), ("oqqorgon", 40.879, 69.044),
+    ("ortachirchiq", 41.502, 69.604), ("parkent", 41.299, 69.668), ("piskent", 40.835, 69.503), ("qibray", 41.500, 69.500),
+    ("quyichirchiq", 40.917, 69.000), ("toshkent-tumani", 41.425, 69.227), ("yangiyol", 41.120, 69.057),
+    ("yangiyol-shahri", 41.120, 69.057), ("yuqorichirchiq", 41.256, 69.527), ("zangiota", 41.250, 69.083),
+    ("bogot", 41.350, 60.833), ("gurlan", 41.870, 60.318), ("qoshkopir", 41.521, 60.351), ("shovot", 41.667, 60.250),
+    ("tuproqqala", 41.183, 61.786), ("urganch", 41.562, 60.626), ("urganch-shahri", 41.562, 60.626),
+    ("xazorasp", 41.250, 61.167), ("xiva", 41.378, 60.363), ("xiva-shahri", 41.378, 60.363), ("xonqa", 41.482, 60.790),
+    ("yangiariq", 41.333, 60.583), ("yangibozor", 41.733, 60.455), ("toshkent-shahri", 41.311, 69.280),
+]
+NVZ_MAX_KM = 60
+NVZ_KEYS = {"bomdod": "Fajr", "quyosh": "Sunrise", "peshin": "Dhuhr", "asr": "Asr", "shom": "Maghrib", "xufton": "Isha"}
+NVZ_DATA = {}   # slug -> (fetched_ts, {"YYYY-MM-DD": {Fajr…Isha}})
+NVZ_FAIL = {}   # slug -> time of the last failed attempt
+NVZ_LOCKS = {}
+
+
+def nvz_city(u):
+    if (u.get("country") or "").lower() != "uz" or u.get("lat") is None:
+        return None
+    dist, slug = min((km(u["lat"], u["lon"], la, lo), s) for s, la, lo in NVZ_DISTRICTS)
+    return slug if dist <= NVZ_MAX_KM else None
+
+
+def uz_official(u):
+    return nvz_city(u) or nv_city(u)
+
+
+async def nvz_year(slug, need=None):
+    """The year table of a district from namoz-vaqti.uz (cached in memory and in the DB, refreshed every 20 days)."""
+    now = _time.time()
+    have = NVZ_DATA.get(slug)
+    if have and now - have[0] < 20 * 86400 and (need is None or need in have[1] or now - have[0] < 86400):
+        return have[1]
+    if now - NVZ_FAIL.get(slug, 0) < 1800:
+        return have[1] if have else None
+    lock = NVZ_LOCKS.setdefault(slug, asyncio.Lock())
+    async with lock:
+        have = NVZ_DATA.get(slug)
+        if have and now - have[0] < 20 * 86400 and (need is None or need in have[1]):
+            return have[1]
+        if not have:
+            row = await POOL.fetchrow("SELECT data, fetched_at FROM nvz_years WHERE slug = $1", slug)
+            if row:
+                have = (row["fetched_at"].timestamp(), json.loads(row["data"]))
+                NVZ_DATA[slug] = have
+                if now - have[0] < 20 * 86400 and (need is None or need in have[1]):
+                    return have[1]
+        try:
+            r = await HTTP.get(f"https://namoz-vaqti.uz/lotin/namoz-vaqtlari/{slug}/yillik", params={"format": "json"},
+                               headers={"User-Agent": "MawaqitTimeBot/1.0 (+https://t.me/MawaqitTimeBot)"}, follow_redirects=True)
+            r.raise_for_status()
+            data = {}
+            for row in r.json().get("period_table") or []:
+                dd, mm, yy = row["date"].split(".")
+                t = {NVZ_KEYS[k]: f"{int(v.split(':')[0]):02d}:{v.split(':')[1]}" for k, v in row["times"].items() if k in NVZ_KEYS}
+                if len(t) == 6 and [t[k] for k in TIMING_KEYS] == sorted(t[k] for k in TIMING_KEYS):
+                    data[f"{yy}-{mm}-{dd}"] = t
+            if len(data) < 300:
+                raise ValueError(f"only {len(data)} days")
+            if have:  # keep the past days of the old table (the site starts its year at today)
+                data = {**{k: v for k, v in have[1].items() if k < min(data)}, **data}
+            await POOL.execute("INSERT INTO nvz_years (slug, data, fetched_at) VALUES ($1, $2, now()) "
+                               "ON CONFLICT (slug) DO UPDATE SET data = EXCLUDED.data, fetched_at = now()", slug, json.dumps(data))
+            NVZ_DATA[slug] = (now, data)
+            log.info("namoz-vaqti.uz: %s loaded (%d days)", slug, len(data))
+            return data
+        except Exception as e:  # noqa: BLE001
+            NVZ_FAIL[slug] = now
+            log.warning("namoz-vaqti.uz: %s not available (%s)", slug, e)
+            return have[1] if have else None
+
+
 def _mins(hhmm):
     h, mm = hhmm.split(":")
     return int(h) * 60 + int(mm)
@@ -6563,17 +6696,26 @@ def _mins(hhmm):
 
 async def local_times(u, d, calc):
     """Times for day d from the official local calendar, merged over the calculated ones (calc)."""
-    slug = nv_city(u)
-    if not slug:
-        return calc
-    data = await nv_month(slug, d.year, d.month)
-    day = data and data.get(d.day)
+    day = None
+    slug = nvz_city(u)
+    if slug:
+        data = await nvz_year(slug, d.isoformat())
+        day = data and data.get(d.isoformat())
+        # sanity check against the calculation: the official table never differs by more than ~25 min
+        if day and any(abs(_mins(day[k]) - _mins(calc[k])) > 25 for k in TIMING_KEYS if k != "Asr"):
+            log.warning("namoz-vaqti.uz: %s %s looks wrong, ignored", slug, d)
+            day = None
     if not day:
-        return calc
-    # sanity check against the calculation: the official table never differs by more than ~25 min
-    if any(abs(_mins(day[k]) - _mins(calc[k])) > 25 for k in TIMING_KEYS if k != "Asr"):
-        log.warning("namozvaqti.uz: %s %s looks wrong, ignored", slug, d)
-        return calc
+        slug = nv_city(u)
+        if not slug:
+            return calc
+        data = await nv_month(slug, d.year, d.month)
+        day = data and data.get(d.day)
+        if not day:
+            return calc
+        if any(abs(_mins(day[k]) - _mins(calc[k])) > 25 for k in TIMING_KEYS if k != "Asr"):
+            log.warning("namozvaqti.uz: %s %s looks wrong, ignored", slug, d)
+            return calc
     out = dict(calc)
     for k in TIMING_KEYS:
         if k == "Asr" and u.get("madhab") != "hanafi":
