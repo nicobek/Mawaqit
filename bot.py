@@ -4245,8 +4245,17 @@ def check_init_data(init_data):
     return user if isinstance(user, dict) and "id" in user else None
 
 
+def tg_user_of(request):
+    """Telegram initData user, or the main admin when the panel presents the bridge key."""
+    bk = os.getenv("BRIDGE_KEY", "").strip()
+    given = request.headers.get("X-Bridge-Key", "")
+    if bk and given and ADMIN_ID and hmac.compare_digest(given.encode(), bk.encode()):
+        return {"id": ADMIN_ID, "first_name": "Admin", "language_code": "ru"}
+    return check_init_data(request.headers.get("X-Init-Data", ""))
+
+
 async def api_auth(request):
-    tg_user = check_init_data(request.headers.get("X-Init-Data", ""))
+    tg_user = tg_user_of(request)
     if not tg_user:
         raise web.HTTPUnauthorized(text="bad initData")
     u = await get_user(int(tg_user["id"]))
@@ -4520,7 +4529,7 @@ async def start_web(application=None):
                     web.get("/api/city_times", api_city_times), web.post("/api/share_send", api_share_send),
                     web.get("/share/{uid}/{day}/{sig}.png", page_share),
                     web.get("/api/mosques", api_mosques), web.get("/api/reverse", api_reverse),
-                    web.get("/api/admin/summary", api_admin_summary), web.get("/api/admin/people", api_admin_people),
+                    web.get("/api/admin/summary", api_admin_summary), web.get("/api/bridge/stats", api_bridge_stats), web.get("/api/admin/people", api_admin_people),
                     web.get("/api/admin/person", api_admin_person), web.post("/api/admin/ban", api_admin_ban),
                     web.post("/api/admin/message", api_admin_message), web.get("/api/admin/bc_count", api_admin_bc_count),
                     web.post("/api/admin/broadcast", api_admin_broadcast), web.get("/api/admin/health", api_admin_health),
@@ -5403,7 +5412,7 @@ async def api_reverse(request):
 # Every call checks the signed Telegram data and that the caller is one of ADMINS.
 
 async def admin_auth(request, perm=None):
-    tg_user = check_init_data(request.headers.get("X-Init-Data", ""))
+    tg_user = tg_user_of(request)
     if not tg_user or not is_admin(int(tg_user["id"])):
         raise web.HTTPForbidden(text="admins only")
     if perm and not has_perm(int(tg_user["id"]), perm):
@@ -5416,6 +5425,12 @@ def series(rows, days=30):
     today = datetime.utcnow().date()
     return [{"d": (today - timedelta(days=i)).isoformat(), "c": have.get((today - timedelta(days=i)).isoformat(), 0)}
             for i in range(days - 1, -1, -1)]
+
+
+async def api_bridge_stats(request):
+    await admin_auth(request)
+    n = await POOL.fetchval("SELECT count(*) FROM users WHERE chat_type = 'private'")
+    return web.json_response({"users": n, "pending": 0, "tickets": 0, "l_pending": "", "l_tickets": ""})
 
 
 async def api_admin_summary(request):
