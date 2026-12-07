@@ -25,7 +25,7 @@ import os
 import re
 import time as _time
 from collections import deque
-from datetime import date, datetime, time as dtime, timedelta
+from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, quote
 from zoneinfo import ZoneInfo
@@ -8595,6 +8595,51 @@ async def build_backup():
     return buf, len(tables)
 
 
+# ── daily database backup to a Telegram group ──
+# In a private group: add the bot, then the main admin sends /backupchat there. /backup sends a copy right now.
+async def cmd_backupchat(update, ctx):
+    u, ch = update.effective_user, update.effective_chat
+    if not u or not is_main(u.id):
+        return
+    if ch.type == "private":
+        return await update.message.reply_text("Отправьте /backupchat в группе, куда бот будет присылать бэкапы.")
+    await kv_set("backup_chat", str(ch.id))
+    await update.message.reply_text("✅ Бэкапы будут приходить сюда каждый день в 03:00 (Ташкент). Отправляю первый…")
+    try:
+        await send_backup_to(ctx.bot, ch.id, "первый бэкап")
+    except Exception as e:
+        await update.message.reply_text(f"⚠️ Не удалось отправить: {e}\nСделайте бота админом группы и повторите /backupchat.")
+
+
+async def cmd_backup(update, ctx):
+    u = update.effective_user
+    if not u or not is_main(u.id):
+        return
+    chat = await kv_get("backup_chat", "")
+    if not chat and update.effective_chat.type == "private":
+        return await update.message.reply_text("Сначала отправьте /backupchat в группе для бэкапов.")
+    try:
+        await send_backup_to(ctx.bot, int(chat) if chat else update.effective_chat.id, "по запросу")
+    except Exception as e:
+        await update.message.reply_text(f"⚠️ {e}")
+
+
+async def send_backup_to(bot, chat_id, why):
+    data, n = await build_backup()
+    await bot.send_document(chat_id, document=data, filename=f"mawaqit_backup_{datetime.utcnow():%Y%m%d_%H%M}.zip",
+                            caption=f"💾 Mawaqit: {why}\n🗄 {n} таблиц · {datetime.utcnow():%Y-%m-%d %H:%M} UTC")
+
+
+async def daily_backup_job(context):
+    chat = await kv_get("backup_chat", "")
+    if not chat:
+        return
+    try:
+        await send_backup_to(context.bot, int(chat), "ежедневный бэкап")
+    except Exception as e:
+        log.warning("daily backup failed: %r", e)
+
+
 async def admin_bset_text(update, ctx, state):
     """Typed answers for the bot settings. Returns True if consumed."""
     msg = update.message
@@ -9306,6 +9351,8 @@ def main():
     app.add_handler(MessageHandler(filters.StatusUpdate.MIGRATE, on_migrate), group=1)
     app.add_handler(CommandHandler(["start", "menu"], cmd_start), group=1)
     app.add_handler(CommandHandler("admin", cmd_admin, filters=filters.ChatType.PRIVATE), group=1)
+    app.add_handler(CommandHandler("backupchat", cmd_backupchat), group=1)
+    app.add_handler(CommandHandler("backup", cmd_backup), group=1)
     app.add_handler(CallbackQueryHandler(on_button), group=1)
     app.add_handler(MessageHandler(filters.LOCATION & filters.ChatType.PRIVATE & ~filters.UpdateType.EDITED_MESSAGE,
                                    on_location), group=1)
@@ -9319,6 +9366,7 @@ def main():
     app.job_queue.run_repeating(menu_buttons_job, interval=120, first=120)
     app.job_queue.run_once(prefetch_ayahs, 60)
     app.job_queue.run_once(check_backup_ai, 30)
+    app.job_queue.run_daily(daily_backup_job, time=dtime(22, 0, tzinfo=timezone.utc), name="daily_backup")  # 03:00 Tashkent
     app.job_queue.run_repeating(bc_scheduler, interval=30, first=45)
     app.add_handler(InlineQueryHandler(on_inline), group=1)
     app.add_handler(PreCheckoutQueryHandler(on_precheckout), group=1)
