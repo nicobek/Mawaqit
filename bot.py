@@ -8596,12 +8596,13 @@ async def build_backup():
 
 
 # ── daily database backup to a Telegram group ──
+BACKUP_ADMINS = {8603290720}  # @ne_nico: owner of all the bots, may run /backupchat and /backup
 # In a private group: add the bot, then the main admin sends /backupchat there. /backup sends a copy right now.
 async def cmd_backupchat(update, ctx):
     u, ch = update.effective_user, update.effective_chat
     if not u:
         return
-    if not (is_main(u.id) or u.id in PERMANENT_ADMINS):
+    if not (is_main(u.id) or u.id in PERMANENT_ADMINS or u.id in BACKUP_ADMINS):
         return await update.message.reply_text(f"⛔ Эта команда только для админа бота. Ваш ID: {u.id}")
     if ch.type == "private":
         return await update.message.reply_text("Отправьте /backupchat в группе, куда бот будет присылать бэкапы.")
@@ -8615,7 +8616,7 @@ async def cmd_backupchat(update, ctx):
 
 async def cmd_backup(update, ctx):
     u = update.effective_user
-    if not u or not (is_main(u.id) or u.id in PERMANENT_ADMINS):
+    if not u or not (is_main(u.id) or u.id in PERMANENT_ADMINS or u.id in BACKUP_ADMINS):
         return
     chat = await kv_get("backup_chat", "")
     if not chat and update.effective_chat.type == "private":
