@@ -27,6 +27,7 @@ html[data-qt="sepia"]{--bg:#ecdfc3;--card:#f6ecd5;--page:#fbf5e6;--text:#2c2416;
 html[data-qt="black"]{--bg:#000;--card:#121212;--page:#000;--text:#e9e9e9;--hint:#8a8a8a;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(255,255,255,.12)}
 html[data-qt="night"]{--bg:#070d1a;--card:rgba(21,31,51,.82);--page:rgba(10,18,36,.5);--text:#eef2f8;--hint:#8b98ad;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(127,140,160,.18)}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}html[data-qt="night"] #stars{display:block}.wrap,.bar{position:relative;z-index:1}.bar{position:sticky}
+.vs .ar.q{opacity:0;transition:opacity .2s;font-family:inherit;line-height:2.3}.vs .ar.q.fr{opacity:1}.vs .ar.q span{margin:0 .1em;display:inline-block}.vs .ar.q.inv span{filter:invert(1) hue-rotate(180deg)}
 .sty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
 .sty button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
 .sty button.on{border-color:var(--gold)}
@@ -299,10 +300,16 @@ async function readerView(n, a){
   const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
   let M, D; try { M = await meta(); D = await surah(n); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
   const m = M.s[n - 1];
+  const st = S.style, code = w => st === "v1" ? w[1] : w[2], fpOf = (w, p) => w.length > 5 ? (st === "v1" ? w[5] : w[6]) : p;
+  const VW = {}, PGS = []; for (let p = m.p[0]; p <= m.p[1]; p++) PGS.push(p);
+  try { const pds = await Promise.all(PGS.map(p => pageData(p))); pds.forEach((d, k) => d.w.forEach(w => (VW[w[3]] = VW[w[3]] || []).push([code(w), fpOf(w, PGS[k])]))); } catch (e) {}
   const verse = i => {
+    const ws = VW[n + ":" + (i + 1)];
+    const arHtml = ws && ws.length ? `<div class="ar q ${st === "v4" && isDark() ? "inv" : ""}" data-pg="${[...new Set(ws.map(w => w[1]))].join(",")}" style="font-size:${S.fs}px">${ws.map(w => `<span style="font-family:'Q${st}_${w[1]}'">${w[0]}</span>`).join("<wbr>")}</div>`
+      : `<div class="ar" style="font-size:${S.fs}px">${D.a[i]}</div>`;
     const tl = S.trl && D.tr[i] ? `<div class="tl">${esc(D.tr[i])}</div>` : ""; const tx = trText(D, i);
     return `<div class="vs ${S.last && S.last.s === n && S.last.a === i + 1 ? "mark" : ""}" id="v${i + 1}" data-a="${i + 1}"><div class="hd"><div class="num">${i + 1}</div></div>
-      <div class="ar" style="font-size:${S.fs}px">${D.a[i]}</div>${tl}${tx ? `<div class="tx">${esc(tx)}</div>` : ""}</div>`;
+      ${arHtml}${tl}${tx ? `<div class="tx">${esc(tx)}</div>` : ""}</div>`;
   };
   app.innerHTML = `<div class="bar"><button class="ib" id="bk">‹</button><div class="t">${esc(m.s)} · ${m.n}</div><button class="ib" id="mu" title="${esc(T("mu"))}">📄</button><button class="ib" id="stb">⚙️</button></div>
    <div class="sh"><div class="a">سورة ${m.ar}</div><div class="m">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div>
@@ -313,6 +320,10 @@ async function readerView(n, a){
   $("mu").onclick = () => go(`p/${D.pg[Math.max(0, (CUR.a || 1) - 1)]}`);
   if ($("pv")) $("pv").onclick = () => go(`s/${n - 1}/1`); if ($("nx")) $("nx").onclick = () => go(`s/${n + 1}/1`);
   $("vl").querySelectorAll(".vs").forEach(el => el.onclick = () => verseSheet(n, +el.dataset.a, "v"));
+  const showQ = async e => { const pp = (e.dataset.pg || "").split(",").filter(Boolean); await Promise.all(pp.map(p => fontFor(st, +p))); e.classList.add("fr"); };
+  const qs = [...document.querySelectorAll("#vl .ar.q")];
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); showQ(x.target); } }), {rootMargin: "900px 0px"}); qs.forEach(e => io.observe(e)); }
+  else qs.forEach(showQ);
   const el = $("v" + a); if (a > 1 && el) setTimeout(() => el.scrollIntoView({block: "start"}), 50); else window.scrollTo(0, 0);
   window.addEventListener("scroll", onScrollSave, {passive: true});
 }
