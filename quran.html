@@ -316,9 +316,10 @@ function fontFor(style, p){
 }
 let BSM = null;
 async function bsmWords(){ if (!BSM) { const d = await pageData(1); BSM = d.w.filter(w => w[3] === "1:1" && !w[4]); } return BSM; }
+let LASTP = null;
 async function pageView(p, hl){
-  p = Math.max(1, Math.min(604, p)); VIEW = "page"; CUR = {p};
-  const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
+  p = Math.max(1, Math.min(604, p)); const dir = (VIEW === "page" && LASTP && LASTP !== p) ? (p > LASTP ? 1 : -1) : 0; LASTP = p; VIEW = "page"; CUR = {p};
+  const app = $("app"); if (!dir) app.innerHTML = `<div class="load">${T("loading")}</div>`;
   let M, d; try { M = await meta(); d = await pageData(p); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
   const st = S.style, code = w => st === "v1" ? w[1] : w[2];
   const first = d.w[0][3].split(":"), sn = +first[0], m = M.s[sn - 1];
@@ -346,13 +347,14 @@ async function pageView(p, hl){
   $("nx").onclick = () => p < 604 && go(`p/${p + 1}`); $("pv").onclick = () => p > 1 && go(`p/${p - 1}`);
   $("pj").onchange = () => { const v = Math.max(1, Math.min(604, +$("pj").value || p)); go(`p/${v}`); };
   fitPage();
+  if (dir) { const e = $("pg"); e.style.transformOrigin = dir > 0 ? "right center" : "left center"; e.animate([{transform: `perspective(900px) rotateY(${dir > 0 ? 38 : -38}deg) translateX(${dir > 0 ? -30 : 30}px)`, opacity: 0}, {transform: "none", opacity: 1}], {duration: 380, easing: "cubic-bezier(.22,.8,.3,1)"}); }
   document.querySelectorAll("#pg .w[data-k]").forEach(el => el.onclick = () => { const k = el.dataset.k.split(":"); markVerse(el.dataset.k); verseSheet(+k[0], +k[1], "p"); });
   if (hl) markVerse(hl);
   S.last = Object.assign({}, S.last && S.last.s ? S.last : {}, {mode: "p", p, s: sn, a: +first[1]}); save();
-  window.scrollTo(0, 0);
+  if (!dir) window.scrollTo(0, 0); else window.scrollTo({top: 0, behavior: "smooth"});
   let tx0 = null; const pg = $("pg");
   pg.addEventListener("touchstart", e => { tx0 = e.touches[0].clientX; }, {passive: true});
-  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
+  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70) { if (dx > 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
 }
 function markVerse(k){ document.querySelectorAll("#pg .w.hl").forEach(e => e.classList.remove("hl")); document.querySelectorAll(`#pg .w[data-k="${k}"]`).forEach(e => e.classList.add("hl")); }
 function fitPage(){
