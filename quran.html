@@ -302,7 +302,7 @@ function settings(after){
   $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); $("c1").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
   $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); $("c2").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
   $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); };
-  $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); };
+  $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); if (VIEW === "page") fitPage(); };
 }
 
 /* MUSHAF */
@@ -352,7 +352,7 @@ async function pageView(p, hl){
   window.scrollTo(0, 0);
   let tx0 = null; const pg = $("pg");
   pg.addEventListener("touchstart", e => { tx0 = e.touches[0].clientX; }, {passive: true});
-  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
+  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70 && pg.scrollWidth <= pg.clientWidth + 2) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
 }
 function markVerse(k){ document.querySelectorAll("#pg .w.hl").forEach(e => e.classList.remove("hl")); document.querySelectorAll(`#pg .w[data-k="${k}"]`).forEach(e => e.classList.add("hl")); }
 function fitPage(){
@@ -361,10 +361,12 @@ function fitPage(){
   const nat = l => { let t = 0; l.querySelectorAll(".w").forEach(w => t += w.getBoundingClientRect().width); return t + Math.max(0, l.children.length - 1) * size * .22; };
   const lines = [...pg.querySelectorAll(".ln")].filter(l => l.children.length);
   let mx = Math.max(...lines.map(nat), 1);
-  size = Math.max(14, Math.min(44, size * W / mx));
-  pg.querySelectorAll(".ln").forEach(l => l.style.fontSize = size + "px");
+  const sc = (S.fs || 28) / 28;
+  size = Math.max(14, Math.min(44, size * W / mx)) * sc;
+  pg.style.overflowX = sc > 1.02 ? "auto" : "hidden"; pg.style.direction = "rtl";
+  pg.querySelectorAll(".ln").forEach(l => { l.style.fontSize = size + "px"; l.style.minWidth = sc > 1.02 ? Math.round(W * sc) + "px" : ""; });
   pg.querySelectorAll(".ph").forEach(h => h.style.fontSize = size * 1.1 + "px");
-  lines.forEach(l => { const n2 = nat(l); l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
+  lines.forEach(l => { const n2 = nat(l) / sc; l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
 }
 window.addEventListener("resize", () => { if (VIEW === "page") fitPage(); });
 route();
