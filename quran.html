@@ -178,7 +178,7 @@ try { tg.CloudStorage.getItem("app_theme", (e, v) => { if (!e && v) applyTheme(v
 /* state */
 const DEF_TR = {ru:"ru", uz:"uz", uzc:"uz", tg:"tg", en:"en", ar:"en"}[LANG];
 const COLR = (() => { try { return CSS.supports("font-tech(color-COLRv1)") || /Chrome\/(1[1-9]\d|[2-9]\d\d)/.test(navigator.userAgent) } catch (e) { return false } })();
-let S = {tr: DEF_TR, trl: false, fs: 28, style: "v1", last: null};
+let S = {tr: "off", trl: false, fs: 28, style: "v1", last: null};
 try { Object.assign(S, JSON.parse(localStorage.getItem("quran_s") || "{}")); } catch (e) {}
 if (S.style === "v4" && !COLR) S.style = "v1";
 const save = () => { try { localStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} try { tg.CloudStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} };
@@ -232,9 +232,9 @@ async function listView(){
     if (mm && +mm[1] >= 1 && +mm[1] <= 114) { const m = M.s[+mm[1] - 1]; if (+mm[2] >= 1 && +mm[2] <= m.v) h += `<button class="sr" data-go="s/${mm[1]}/${mm[2]}"><div class="num">${mm[1]}</div><div><div class="nm">${esc(sname(m))} · ${mm[1]}:${mm[2]}</div><div class="sub">${T("open_ayah")}</div></div></button>`; }
     if (LTAB === "s" || q) {
       const L = M.s.filter(m => !q || String(m.n) === q || m.s.toLowerCase().includes(q) || m.en.toLowerCase().includes(q) || m.ru.toLowerCase().includes(q) || m.ar.includes(q) || m.s.toLowerCase().replace(/[^a-z]/g, "").includes(q.replace(/[^a-z]/g, "")) && /[a-z]/.test(q));
-      h += L.map(m => `<button class="sr" data-go="s/${m.n}/1"><div class="num">${m.n}</div><div><div class="nm">${esc(m.s)}</div><div class="sub">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div><div class="ar">${m.ar}</div></button>`).join("");
+      h += L.map(m => `<button class="sr" data-go="p/${m.p[0]}"><div class="num">${m.n}</div><div><div class="nm">${esc(m.s)}</div><div class="sub">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div><div class="ar">${m.ar}</div></button>`).join("");
     } else if (LTAB === "j") {
-      h += M.juz.map(j => { const m = M.s[j[1] - 1]; return `<button class="sr" data-go="s/${j[1]}/${j[2]}"><div class="num">${j[0]}</div><div><div class="nm">${T("jz")} ${j[0]}</div><div class="sub">${esc(sname(m))} ${j[1]}:${j[2]} · ${T("page")} ${j[3]}</div></div><div class="ar">${m.ar}</div></button>`; }).join("");
+      h += M.juz.map(j => { const m = M.s[j[1] - 1]; return `<button class="sr" data-go="p/${j[3]}"><div class="num">${j[0]}</div><div><div class="nm">${T("jz")} ${j[0]}</div><div class="sub">${esc(sname(m))} ${j[1]}:${j[2]} · ${T("page")} ${j[3]}</div></div><div class="ar">${m.ar}</div></button>`; }).join("");
     } else {
       h += `<div class="pn"><input id="pj" type="number" min="1" max="604" placeholder="1–604"><button id="pjb">${T("go")}</button></div>` +
         M.s.map(m => `<button class="sr" data-go="p/${m.p[0]}"><div class="num">${m.n}</div><div><div class="nm">${esc(m.s)}</div><div class="sub">${T("page")} ${m.p[0]}–${m.p[1]}</div></div><div class="ar">${m.ar}</div></button>`).join("");

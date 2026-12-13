@@ -421,6 +421,7 @@ html.lite #sky .b{animation:none;filter:blur(60px)}
     </div>
     <div class="card times" id="times"></div>
     <div class="card xt" id="xt" hidden></div>
+    <button class="card comm" id="qrCard" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;border:0;font:inherit"></button>
     <button class="card comm" id="comm" data-sub="tracker" hidden></button>
     <div class="share" id="shareRow"></div>
     <div class="card ayah" id="ayahCard" hidden></div>
@@ -936,6 +937,7 @@ function renderToday() {
   $("dates").textContent = `${d} ${T.gm[m - 1]} ${y}`;
   $("hijriPill").textContent = `🗓 ${DATA.today.hday} ${T.hm[DATA.today.hmonth - 1]} ${DATA.today.hyear}`;
   $("times").innerHTML = PRAYERS.map(k => `<div class="t" data-k="${k}"><div class="ico">${ICONS[k]}</div><div class="nm">${esc(T.pn[k])}</div><div class="tm">${t[k]}</div></div>`).join("");
+  { const q = $("qrCard"); q.innerHTML = `<span style="font-size:28px">📖</span><span style="flex:1"><b>${esc(tr("m_quran"))}</b><br><small style="opacity:.7">${esc(tr("m_quran_d"))}</small></span><span style="opacity:.5">›</span>`; q.onclick = () => openSub("quran"); }
   tick(); renderShare(); loadCommunity(); renderExtra(); updateSky(true);
 }
 function tick() {
