@@ -22,6 +22,21 @@ html[data-theme="night"]{--bg:#0b1220;--card:#151f33;--text:#eef2f8;--hint:#8b98
 html[data-theme="emerald"]{--bg:#06261e;--card:#0d372b;--text:#eafaf3;--hint:#8fbcac;--link:#e2c45c;--gold:#e2c45c;--gold-soft:rgba(226,196,92,.16);--green:#34d399;--line:rgba(160,220,200,.14)}
 html[data-theme="sand"]{--bg:#f6efe3;--card:#fffaf1;--text:#2c2416;--hint:#8c7d63;--link:#9a6b00;--gold:#c08a14;--gold-soft:rgba(192,138,20,.14);--line:rgba(80,60,20,.14)}
 html[data-theme="azure"]{--bg:#edf4ff;--card:#ffffff;--text:#0f2240;--hint:#6b7c99;--link:#2f6fe4;--gold:#2f7cf6;--gold-soft:rgba(47,124,246,.12);--on-gold:#ffffff;--line:rgba(30,60,120,.12)}
+html[data-qt="white"]{--bg:#f2f2f0;--card:#ffffff;--page:#ffffff;--text:#141414;--hint:#7a7a7a;--gold:#b8901f;--gold-soft:rgba(184,144,31,.14);--on-gold:#fff;--line:rgba(0,0,0,.1)}
+html[data-qt="sepia"]{--bg:#ecdfc3;--card:#f6ecd5;--page:#fbf5e6;--text:#2c2416;--hint:#8c7d63;--gold:#a8780c;--gold-soft:rgba(168,120,12,.15);--on-gold:#fff;--line:rgba(80,60,20,.16)}
+html[data-qt="black"]{--bg:#000;--card:#121212;--page:#000;--text:#e9e9e9;--hint:#8a8a8a;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(255,255,255,.12)}
+html[data-qt="night"]{--bg:#0b1220;--card:#151f33;--page:#101a2c;--text:#eef2f8;--hint:#8b98ad;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(127,140,160,.18)}
+.sty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.sty button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
+.sty button.on{border-color:var(--gold)}
+.sty .pv{direction:rtl;font-size:17px;line-height:1.7;min-height:40px;white-space:nowrap;overflow:hidden;color:var(--text)}
+.sty .pv.inv span{filter:invert(1) hue-rotate(180deg)}
+.sty b{display:block;font-size:12px;margin-top:2px}
+.thm{display:flex;gap:10px;margin:8px 0;flex-wrap:wrap}
+.thm button{width:62px;text-align:center;font-size:11px;color:var(--hint)}
+.thm i{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 4px;border:3px solid var(--line)}
+.thm button.on i{border-color:var(--gold)}.thm button.on{color:var(--text);font-weight:700}
+.sheet.sv{background:rgba(0,0,0,.08)}.sheet.sv .box{max-height:58vh;box-shadow:0 -6px 30px rgba(0,0,0,.35)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic",sans-serif}
@@ -60,12 +75,12 @@ h1{font-size:24px;margin:6px 0 2px}
 .nav2{display:flex;gap:10px;margin:18px 0}
 .nav2 button{flex:1;padding:13px;border-radius:14px;background:var(--card);font-weight:600}
 /* mushaf */
-.pg.paper{background:#fbf5e6;color:#161616!important}.pg{background:var(--card);border-radius:14px;padding:12px 8px;margin:8px 0;min-height:60vh;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.pg{background:var(--page,var(--card));border-radius:14px;padding:12px 8px;margin:8px 0;min-height:60vh;display:flex;flex-direction:column;justify-content:space-between;position:relative}
 .ln{display:flex;flex-direction:row;direction:rtl;white-space:nowrap;align-items:center;min-height:1.9em;line-height:1.9}
 .pg.flow{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;row-gap:.2em}.pg.flow .ln{display:contents}.pg.flow .ln.c[data-l=b]{display:flex;width:100%;justify-content:center}.pg.flow .ph{width:100%}.pg.flow .w{margin:0 .13em;line-height:1.9}.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
 .w{cursor:pointer;border-radius:4px}
 .w.hl{background:var(--gold-soft);outline:1px solid var(--gold)}
-.paper .ph{background:#f1e4bf}.ph{margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
+.pg.inv .w{filter:invert(1) hue-rotate(180deg)}.ph{margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
 .pinfo{display:flex;justify-content:space-between;color:var(--hint);font-size:13px;padding:0 4px}
 .pn{display:flex;gap:8px;align-items:center;margin:10px 0}
 .pn button{flex:1;padding:12px;border-radius:14px;background:var(--card);font-weight:700}
@@ -163,6 +178,11 @@ const X = {
   loading:"جارٍ التحميل…",err:"تعذّر التحميل. تحقق من الاتصال.",back:"رجوع",src:"النص: Tanzil · الترجمات: Quran.com · خطوط المصحف: مجمع الملك فهد عبر Quran.com",
   open_ayah:"فتح",tj_no:"التجويد الملوّن غير مدعوم على هذا الجهاز"}
 };
+Object.assign(X.en,{th:"Theme",th_app:"App",th_white:"White",th_sepia:"Sepia",th_black:"Black",th_night:"Night"});
+Object.assign(X.ru,{th:"Тема",th_app:"Как в приложении",th_white:"Белая",th_sepia:"Сепия",th_black:"Чёрная",th_night:"Ночная"});
+Object.assign(X.uz,{th:"Mavzu",th_app:"Ilovadagidek",th_white:"Oq",th_sepia:"Sepiya",th_black:"Qora",th_night:"Tungi"});
+Object.assign(X.tg,{th:"Мавзӯъ",th_app:"Мисли барнома",th_white:"Сафед",th_sepia:"Сепия",th_black:"Сиёҳ",th_night:"Шабона"});
+Object.assign(X.ar,{th:"المظهر",th_app:"مثل التطبيق",th_white:"أبيض",th_sepia:"بني فاتح",th_black:"أسود",th_night:"ليلي"});
 X.uzc = X.uz;
 const T = k => { const v = (X[LANG] || X.en)[k]; return LANG === "uzc" ? toCyr(v) : (v ?? X.en[k] ?? k); };
 const AD = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -178,9 +198,14 @@ try { tg.CloudStorage.getItem("app_theme", (e, v) => { if (!e && v) applyTheme(v
 /* state */
 const DEF_TR = {ru:"ru", uz:"uz", uzc:"uz", tg:"tg", en:"en", ar:"en"}[LANG];
 const COLR = (() => { try { return CSS.supports("font-tech(color-COLRv1)") || /Chrome\/(1[1-9]\d|[2-9]\d\d)/.test(navigator.userAgent) } catch (e) { return false } })();
-let S = {tr: "off", trl: false, fs: 28, style: "v1", last: null};
-try { Object.assign(S, JSON.parse(localStorage.getItem("quran_s") || "{}")); } catch (e) {}
+let S = {tr: "off", trl: false, fs: 28, style: COLR ? "v4" : "v1", th: "app", ver: 2, last: null};
+S.ver = 0; try { Object.assign(S, JSON.parse(localStorage.getItem("quran_s") || "{}")); } catch (e) {}
+if (S.ver < 2) { S.style = COLR ? "v4" : "v1"; S.tr = "off"; S.ver = 2; }
 if (S.style === "v4" && !COLR) S.style = "v1";
+const isDark = () => { const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+(\.\d+)?/g) || [255,255,255]; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) < 140; };
+function applyQT(){ if (S.th && S.th !== "app") document.documentElement.setAttribute("data-qt", S.th); else document.documentElement.removeAttribute("data-qt");
+  try { const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); if (/^#[0-9a-f]{6}$/i.test(bg)) { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } } catch (e) {} }
+applyQT();
 const save = () => { try { localStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} try { tg.CloudStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} };
 try { tg.CloudStorage.getItem("quran_s", (e, v) => { if (!e && v && !localStorage.getItem("quran_s")) { try { Object.assign(S, JSON.parse(v)); } catch (x) {} } }); } catch (e) {}
 function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
@@ -287,22 +312,36 @@ async function verseSheet(n, a, from){
   $("a2").onclick = async () => { const t = `${D.a[i]}\n${tx}\n— ${m.s} ${n}:${a}`; try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) {} ta.remove(); } toast(T("copied")); };
   $("a3").onclick = () => { closeSheet(); if (from === "p") go(`s/${n}/${a}`); else go(`p/${D.pg[i]}/${n}:${a}`); };
 }
-function closeSheet(){ $("sheet").hidden = true; }
+function closeSheet(){ $("sheet").hidden = true; $("sheet").classList.remove("sv"); }
 
 /* settings */
+const refreshView = () => { if (VIEW === "page") pageView(CUR.p); else if (VIEW === "read") readerView(CUR.s, CUR.a); };
 function settings(after){
   const trs = [["ru","Русский"],["uz","O'zbekcha"],["en","English"],["tg","Тоҷикӣ"],["off",T("off")]];
-  const sts = [["v1",T("st1")],["v2",T("st2")]]; if (COLR) sts.push(["v4",T("st4")]);
+  const sts = [["v4",T("st4")],["v1",T("st1")],["v2",T("st2")]].filter(x => x[0] !== "v4" || COLR);
+  const ths = [["app","#8b98ad"],["white","#ffffff"],["sepia","#f1e4bf"],["black","#000000"],["night","#101a2c"]];
   $("sbox").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>⚙️ ${esc(T("set"))}</b><button class="ib" id="sx">✕</button></div><div class="set">
-   <label>${esc(T("tran"))}</label><div class="chips" id="c1">${trs.map(([k,v]) => `<button class="chip ${S.tr === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div>
-   <div class="toggle"><span>${esc(T("trl"))}</span><div class="sw ${S.trl ? "on" : ""}" id="trl"></div></div>
+   <label>${esc(T("th"))}</label><div class="thm" id="c3">${ths.map(([k,c]) => `<button data-v="${k}" class="${S.th === k ? "on" : ""}"><i style="background:${c}"></i>${esc(T("th_" + k))}</button>`).join("")}</div>
+   <label>${esc(T("style"))}</label><div class="sty" id="c2">${sts.map(([k,v]) => `<button data-v="${k}" class="${S.style === k ? "on" : ""}"><div class="pv" id="pv_${k}">…</div><b>${esc(v)}</b></button>`).join("")}</div>
    <label>${esc(T("fs"))}: <span id="fsv">${S.fs}</span></label><input type="range" id="fs" min="20" max="48" value="${S.fs}">
-   <label>${esc(T("style"))}</label><div class="chips" id="c2">${sts.map(([k,v]) => `<button class="chip ${S.style === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div></div>`;
-  $("sheet").hidden = false; $("sx").onclick = () => { closeSheet(); after ? after() : (VIEW === "page" ? pageView(CUR.p) : null); }; $("sheet").onclick = e => { if (e.target === $("sheet")) $("sx").onclick(); };
-  $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); $("c1").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
-  $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); $("c2").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
-  $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); };
-  $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); if (VIEW === "page") fitPage(); };
+   <label>${esc(T("tran"))}</label><div class="chips" id="c1">${trs.map(([k,v]) => `<button class="chip ${S.tr === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div>
+   <div class="toggle"><span>${esc(T("trl"))}</span><div class="sw ${S.trl ? "on" : ""}" id="trl"></div></div></div>`;
+  $("sheet").classList.add("sv"); $("sheet").hidden = false;
+  $("sx").onclick = () => { closeSheet(); if (after) after(); };
+  $("sheet").onclick = e => { if (e.target === $("sheet")) $("sx").onclick(); };
+  const mark = (id, el) => $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === el));
+  $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); mark("c1", b); refreshView(); });
+  $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); mark("c2", b); haptic(); refreshView(); });
+  $("c3").querySelectorAll("button").forEach(b => b.onclick = () => { S.th = b.dataset.v; save(); applyQT(); mark("c3", b); haptic(); previews(); refreshView(); });
+  $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); refreshView(); };
+  $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); if (VIEW === "page") fitPage(); else if (VIEW === "read") document.querySelectorAll(".vs .ar").forEach(e => e.style.fontSize = S.fs + "px"); };
+  previews();
+  async function previews(){
+    const d = await pageData(1), l0 = Math.min(...d.w.map(w => w[0])), ws = d.w.filter(w => w[0] === l0);
+    for (const [k] of sts) { const el = $("pv_" + k); if (!el) continue; await fontFor(k, 1);
+      el.innerHTML = ws.map(w => `<span style="font-family:'Q${k}_1'">${k === "v1" ? w[1] : w[2]}</span>`).join("");
+      el.classList.toggle("inv", k === "v4" && isDark()); }
+  }
 }
 
 /* MUSHAF */
@@ -338,7 +377,7 @@ async function pageView(p, hl){
   }
   const juzN = d.j;
   app.innerHTML = `<div class="bar"><button class="ib" id="bk">‹</button><div class="t">${esc(m.s)} · ${T("jz")} ${juzN}</div><button class="ib" id="rd">📖</button><button class="ib" id="stb">⚙️</button></div>
-   <div class="pg ${st === "v4" ? "paper" : ""}" id="pg" style="color:var(--text)">${body}</div>
+   <div class="pg ${st === "v4" && isDark() ? "inv" : ""}" id="pg" style="color:var(--text)">${body}</div>
    <div class="pinfo"><span>${esc(m.ar)}</span><span>${T("page")} ${p} / 604</span></div>
    <div class="pn"><button id="nx">‹ ${esc(T("next"))}</button><input id="pj" type="number" min="1" max="604" value="${p}"><button id="pv">${esc(T("prev"))} ›</button></div>
    <div class="sub" style="text-align:center">${esc(({v1:T("st1"),v2:T("st2"),v4:T("st4")})[st])}</div>`;
