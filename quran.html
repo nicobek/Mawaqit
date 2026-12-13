@@ -62,7 +62,7 @@ h1{font-size:24px;margin:6px 0 2px}
 /* mushaf */
 .pg.paper{background:#fbf5e6;color:#161616!important}.pg{background:var(--card);border-radius:14px;padding:12px 8px;margin:8px 0;min-height:60vh;display:flex;flex-direction:column;justify-content:space-between;position:relative}
 .ln{display:flex;flex-direction:row;direction:rtl;white-space:nowrap;align-items:center;min-height:1.9em;line-height:1.9}
-.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
+.pg.flow{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;row-gap:.2em}.pg.flow .ln{display:contents}.pg.flow .ln.c[data-l=b]{display:flex;width:100%;justify-content:center}.pg.flow .ph{width:100%}.pg.flow .w{margin:0 .13em;line-height:1.9}.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
 .w{cursor:pointer;border-radius:4px}
 .w.hl{background:var(--gold-soft);outline:1px solid var(--gold)}
 .paper .ph{background:#f1e4bf}.ph{margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
@@ -352,7 +352,7 @@ async function pageView(p, hl){
   window.scrollTo(0, 0);
   let tx0 = null; const pg = $("pg");
   pg.addEventListener("touchstart", e => { tx0 = e.touches[0].clientX; }, {passive: true});
-  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70 && pg.scrollWidth <= pg.clientWidth + 2) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
+  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
 }
 function markVerse(k){ document.querySelectorAll("#pg .w.hl").forEach(e => e.classList.remove("hl")); document.querySelectorAll(`#pg .w[data-k="${k}"]`).forEach(e => e.classList.add("hl")); }
 function fitPage(){
@@ -361,12 +361,12 @@ function fitPage(){
   const nat = l => { let t = 0; l.querySelectorAll(".w").forEach(w => t += w.getBoundingClientRect().width); return t + Math.max(0, l.children.length - 1) * size * .22; };
   const lines = [...pg.querySelectorAll(".ln")].filter(l => l.children.length);
   let mx = Math.max(...lines.map(nat), 1);
-  const sc = (S.fs || 28) / 28;
+  const sc = (S.fs || 28) / 28, flow = sc > 1.02;
   size = Math.max(14, Math.min(44, size * W / mx)) * sc;
-  pg.style.overflowX = sc > 1.02 ? "auto" : "hidden"; pg.style.direction = "rtl";
-  pg.querySelectorAll(".ln").forEach(l => { l.style.fontSize = size + "px"; l.style.minWidth = sc > 1.02 ? Math.round(W * sc) + "px" : ""; });
+  pg.classList.toggle("flow", flow); pg.style.direction = "rtl";
+  pg.querySelectorAll(".ln").forEach(l => { l.style.fontSize = size + "px"; l.style.minWidth = ""; });
   pg.querySelectorAll(".ph").forEach(h => h.style.fontSize = size * 1.1 + "px");
-  lines.forEach(l => { const n2 = nat(l) / sc; l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
+  if (!flow) lines.forEach(l => { const n2 = nat(l); l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
 }
 window.addEventListener("resize", () => { if (VIEW === "page") fitPage(); });
 route();
