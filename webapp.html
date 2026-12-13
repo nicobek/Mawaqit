@@ -421,7 +421,6 @@ html.lite #sky .b{animation:none;filter:blur(60px)}
     </div>
     <div class="card times" id="times"></div>
     <div class="card xt" id="xt" hidden></div>
-    <button class="card comm" id="qrCard" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;border:0;font:inherit"></button>
     <button class="card comm" id="comm" data-sub="tracker" hidden></button>
     <div class="share" id="shareRow"></div>
     <div class="card ayah" id="ayahCard" hidden></div>
@@ -655,6 +654,7 @@ html.lite #sky .b{animation:none;filter:blur(60px)}
   <button data-tab="today"><span class="i">🕌</span><span data-l="t_today"></span></button>
   <button data-tab="qibla"><span class="i">🧭</span><span data-l="t_qibla"></span></button>
   <button data-tab="cal"><span class="i">📅</span><span data-l="t_cal"></span></button>
+  <button data-tab="quran" id="navQr"><span class="i">📖</span><span data-l="m_quran"></span></button>
   <button data-tab="ai" id="navAi" hidden><span class="i">🤖</span><span>AI</span></button>
   <button data-tab="tasbih" id="navTs"><span class="i">📿</span><span data-l="t_tasbih"></span></button>
   <button data-tab="more"><span class="i">☰</span><span data-l="t_more"></span></button>
@@ -940,7 +940,6 @@ function renderToday() {
   $("hijriPill").textContent = `🗓 ${DATA.today.hday} ${T.hm[DATA.today.hmonth - 1]} ${DATA.today.hyear}`;
   $("times").innerHTML = PRAYERS.map(k => `<div class="t" data-k="${k}"><div class="ico">${ICONS[k]}</div><div class="nm">${esc(T.pn[k])}</div><div class="tm">${t[k]}</div></div>`).join("");
   { const on = !!(DATA.ai && DATA.ai.enabled); $("navAi").hidden = !on; $("navTs").hidden = on; }
-  { const q = $("qrCard"); q.innerHTML = `<span style="font-size:28px">📖</span><span style="flex:1"><b>${esc(tr("m_quran"))}</b><br><small style="opacity:.7">${esc(tr("m_quran_d"))}</small></span><span style="opacity:.5">›</span>`; q.onclick = () => openSub("quran"); }
   tick(); renderShare(); loadCommunity(); renderExtra(); updateSky(true);
 }
 function tick() {
@@ -2920,7 +2919,7 @@ function init() {
     if (ver("7.7")) { try { tg.disableVerticalSwipes(); } catch (e) {} }
     tg.BackButton.onClick(back);
   } catch (e) {}
-  document.querySelectorAll("nav button").forEach(b => b.onclick = () => { haptic(); if (b.dataset.tab === "ai") openSub("ai"); else go(b.dataset.tab); });
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => { haptic(); if (b.dataset.tab === "ai" || b.dataset.tab === "quran") openSub(b.dataset.tab); else go(b.dataset.tab); });
   document.addEventListener("click", e => {
     const s = e.target.closest("[data-sub]"); if (s) { haptic(); openSub(s.dataset.sub); return; }
     if (e.target.closest("[data-back]")) { back(); return; }
