@@ -4513,6 +4513,56 @@ async def page_index(request):
     return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
+async def page_emoji_js(request):
+    return web.FileResponse(Path(__file__).with_name("emoji.js"), headers={"Cache-Control": "public, max-age=3600"})
+
+
+async def page_emoji(request):
+    """Bundled Apple-style emoji images for the mini app."""
+    name = request.match_info["name"]
+    if not re.match(r"^[0-9a-f]+(-[0-9a-f]+)*\.png$", name):
+        raise web.HTTPNotFound()
+    path = Path(__file__).with_name("assets") / "emoji" / name
+    if not path.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "public, max-age=2592000"})
+
+
+QURAN_DIR = Path(__file__).with_name("quran")
+QURAN_CACHE = {}
+
+
+async def page_quran(request):
+    """The Quran reader (separate page of the mini app)."""
+    try:
+        body = Path(__file__).with_name("quran.html").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise web.HTTPNotFound()
+    return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+async def page_quran_data(request):
+    """JSON files of the Quran (surahs, mushaf pages, meta), gzip-compressed and cached."""
+    kind, name = request.match_info.get("kind", ""), request.match_info.get("name", "meta.json")
+    if kind == "":
+        if name != "meta.json":
+            raise web.HTTPNotFound()
+        rel = "meta.json"
+    elif kind in ("s", "p") and re.match(r"^[0-9]{1,3}\.json$", name):
+        rel = f"{kind}/{name}"
+    else:
+        raise web.HTTPNotFound()
+    data = QURAN_CACHE.get(rel)
+    if data is None:
+        path = QURAN_DIR / rel
+        if not path.exists():
+            raise web.HTTPNotFound()
+        data = QURAN_CACHE[rel] = path.read_bytes()
+    resp = web.Response(body=data, content_type="application/json", headers={"Cache-Control": "public, max-age=604800"})
+    resp.enable_compression()
+    return resp
+
+
 async def page_health(request):
     return web.Response(text="ok")
 
@@ -4545,7 +4595,7 @@ async def start_web(application=None):
                     web.post("/api/invoice", api_invoice), web.post("/api/donate/sent", api_donate_sent),
                     web.get("/api/admin/ai", api_admin_ai), web.post("/api/admin/ai", api_admin_ai),
                     web.post("/api/admin/hide", api_admin_hide),
-                    web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
+                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
@@ -8052,8 +8102,8 @@ FEATURES = [("remind", "🔔 Напоминания о намазе"), ("ayah", 
             ("support", "💬 Поддержка")]
 MENU_ITEMS = {"times": "🕌 Время намаза", "app": "📱 Приложение", "ayah": "📖 Аят дня", "qibla": "🧭 Кибла",
               "remind": "🔔 Напоминания", "settings": "⚙️ Настройки", "ai": "🤖 Вопрос об исламе", "groups": "➕ В группу",
-              "share": "🤝 Поделиться"}
-MENU_DEFAULT = [["times"], ["app"], ["ayah", "qibla"], ["remind", "settings"], ["ai"], ["groups"], ["share"]]
+              "share": "🤝 Поделиться", "quran": "📕 Коран"}
+MENU_DEFAULT = [["times"], ["app"], ["ayah", "qibla"], ["quran"], ["remind", "settings"], ["ai"], ["groups"], ["share"]]
 BOT_CFG_DEFAULT = {"maint": False, "maint_text": "", "closed": False, "closed_text": "", "feat": {},
                    "menu": MENU_DEFAULT, "hide": [], "sub": {"on": False, "channel": "", "text": ""},
                    "defaults": {}, "welcome": "", "sup_auto": "", "profile": {}}
@@ -8107,6 +8157,8 @@ def menu_button(u, key):
             if ai_allowed_now(u["user_id"]) else None
     if key == "groups":
         return add_group_btn(lang) if BOT_USERNAME and feat("groups") else None
+    if key == "quran":
+        return InlineKeyboardButton(t(lang, "btn_quran"), web_app=WebAppInfo(url=f"{WEBAPP_URL}/quran?l={lang}")) if WEBAPP_URL else None
     if key == "share":
         if not feat("share"):
             return None
@@ -8144,6 +8196,12 @@ GATE_T = {
 for _l, _d in GATE_T.items():
     T[_l].update(_d)
 T["uzc"].update(to_cyr(GATE_T["uz"]))
+
+
+BTN_QURAN = {"en": "📕 Quran", "ru": "📕 Коран", "uz": "📕 Qur'on", "tg": "📕 Қуръон", "ar": "📕 القرآن الكريم"}
+for _l, _v in BTN_QURAN.items():
+    T[_l]["btn_quran"] = _v
+T["uzc"]["btn_quran"] = to_cyr(BTN_QURAN["uz"])
 
 
 async def gate_note(update, text, markup=None):

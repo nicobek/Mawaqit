@@ -659,6 +659,7 @@ html.lite #sky .b{animation:none;filter:blur(60px)}
   <button data-tab="admin" id="navAdmin" hidden><span class="i">🛠</span><span>Админ</span></button>
 </nav>
 
+<script src="/emoji.js"></script>
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -680,7 +681,7 @@ const LX = {
   q_title:"Qibla direction",q_deg:"From north",q_dist:"{km} km to Makkah",q_turn:"Turn your phone until 🕋 reaches the mark at the top",q_ok:"You are facing the Qibla 🤍",q_enable:"🧭 Turn on the compass",q_nocompass:"No compass on this device. The Qibla is {deg}° clockwise from north.",q_calib:"Compass inaccurate? Move your phone in a figure-eight.",q_flat:"Hold your phone flat",
   c_today:"Today",
   s_goal:"of {n}",s_reset:"↺ Reset",s_total:"Total",s_done:"Goal reached! 🤍",
-  m_tracker:"Prayer tracker",m_tracker_d:"Mark your prayers, keep a streak",m_ramadan:"Ramadan",m_ramadan_d:"Suhoor, iftar and countdown",m_mosques:"Mosques nearby",m_mosques_d:"Map of mosques around you",m_names:"99 Names of Allah",m_names_d:"Al-Asma ul-Husna",m_home:"Add to home screen",m_home_d:"Open the app like any other",m_home_done:"Already on your home screen ✅",
+  m_tracker:"Prayer tracker",m_tracker_d:"Mark your prayers, keep a streak",m_ramadan:"Ramadan",m_ramadan_d:"Suhoor, iftar and countdown",m_mosques:"Mosques nearby",m_mosques_d:"Map of mosques around you",m_quran:"Quran",m_quran_d:"Read it verse by verse or as a mushaf",m_names:"99 Names of Allah",m_names_d:"Al-Asma ul-Husna",m_home:"Add to home screen",m_home_d:"Open the app like any other",m_home_done:"Already on your home screen ✅",
   tr_hint:"Mark the prayers you have performed today",tr_streak:"Streak, days",tr_week:"Last 7 days",
   r_title:"Ramadan {y}",r_in:"Ramadan begins in",r_days:"{n} days",r_iftar:"Until iftar",r_suhoor:"Until suhoor ends",r_day:"Day",r_s:"Suhoor",r_i:"Iftar",r_mub:"Ramadan Mubarak 🌙",r_over:"May Allah accept your fast 🤍",
   mo_city:"Around {c}",mo_near:"📍 Near me",mo_load:"Looking for mosques…",mo_none:"No mosques found nearby",mo_err:"Could not load the map. Try again later.",mo_route:"Route",mo_noname:"Mosque",km:"km",mt:"m",
@@ -694,7 +695,7 @@ const LX = {
   q_title:"Направление Киблы",q_deg:"От севера",q_dist:"{km} км до Мекки",q_turn:"Поворачивайте телефон, пока 🕋 не окажется у отметки сверху",q_ok:"Вы смотрите на Киблу 🤍",q_enable:"🧭 Включить компас",q_nocompass:"На этом устройстве нет компаса. Кибла: {deg}° от севера по часовой стрелке.",q_calib:"Компас неточный? Покрутите телефон восьмёркой.",q_flat:"Держите телефон ровно",
   c_today:"Сегодня",
   s_goal:"из {n}",s_reset:"↺ Сбросить",s_total:"Всего",s_done:"Цель достигнута! 🤍",
-  m_tracker:"Трекер намазов",m_tracker_d:"Отмечайте намазы, держите серию",m_ramadan:"Рамадан",m_ramadan_d:"Сухур, ифтар и обратный отсчёт",m_mosques:"Мечети рядом",m_mosques_d:"Карта мечетей вокруг вас",m_names:"99 имён Аллаха",m_names_d:"Аль-Асма уль-Хусна",m_home:"На главный экран",m_home_d:"Открывайте как обычное приложение",m_home_done:"Уже на главном экране ✅",
+  m_tracker:"Трекер намазов",m_tracker_d:"Отмечайте намазы, держите серию",m_ramadan:"Рамадан",m_ramadan_d:"Сухур, ифтар и обратный отсчёт",m_mosques:"Мечети рядом",m_mosques_d:"Карта мечетей вокруг вас",m_quran:"Коран",m_quran_d:"Читайте по аятам или как мусхаф",m_names:"99 имён Аллаха",m_names_d:"Аль-Асма уль-Хусна",m_home:"На главный экран",m_home_d:"Открывайте как обычное приложение",m_home_done:"Уже на главном экране ✅",
   tr_hint:"Отмечайте намазы, совершённые сегодня",tr_streak:"Серия, дней",tr_week:"За 7 дней",
   r_title:"Рамадан {y}",r_in:"До Рамадана",r_days:"{n} дн.",r_iftar:"До ифтара",r_suhoor:"До конца сухура",r_day:"День",r_s:"Сухур",r_i:"Ифтар",r_mub:"Рамадан мубарак 🌙",r_over:"Пусть Аллах примет ваш пост 🤍",
   mo_city:"Рядом с: {c}",mo_near:"📍 Рядом со мной",mo_load:"Ищу мечети…",mo_none:"Мечетей поблизости не найдено",mo_err:"Не удалось загрузить карту. Попробуйте позже.",mo_route:"Маршрут",mo_noname:"Мечеть",km:"км",mt:"м",
@@ -708,7 +709,7 @@ const LX = {
   q_title:"Qibla yo'nalishi",q_deg:"Shimoldan",q_dist:"Makkagacha {km} km",q_turn:"🕋 yuqoridagi belgiga yetguncha telefonni buring",q_ok:"Siz Qiblaga qarab turibsiz 🤍",q_enable:"🧭 Kompasni yoqish",q_nocompass:"Bu qurilmada kompas yo'q. Qibla shimoldan soat mili bo'yicha {deg}°.",q_calib:"Kompas noaniqmi? Telefonni sakkiz shaklida aylantiring.",q_flat:"Telefonni tekis ushlang",
   c_today:"Bugun",
   s_goal:"{n} dan",s_reset:"↺ Qayta boshlash",s_total:"Jami",s_done:"Maqsadga yetdingiz! 🤍",
-  m_tracker:"Namoz kundaligi",m_tracker_d:"Namozlarni belgilang, ketma-ketlikni saqlang",m_ramadan:"Ramazon",m_ramadan_d:"Saharlik, iftor va qolgan vaqt",m_mosques:"Yaqin masjidlar",m_mosques_d:"Atrofingizdagi masjidlar xaritasi",m_names:"Allohning 99 ismi",m_names_d:"Al-Asma ul-Husna",m_home:"Bosh ekranga qo'shish",m_home_d:"Oddiy ilova kabi oching",m_home_done:"Bosh ekranda bor ✅",
+  m_tracker:"Namoz kundaligi",m_tracker_d:"Namozlarni belgilang, ketma-ketlikni saqlang",m_ramadan:"Ramazon",m_ramadan_d:"Saharlik, iftor va qolgan vaqt",m_mosques:"Yaqin masjidlar",m_mosques_d:"Atrofingizdagi masjidlar xaritasi",m_quran:"Qur'on",m_quran_d:"Oyatma-oyat yoki mushaf ko'rinishida o'qing",m_names:"Allohning 99 ismi",m_names_d:"Al-Asma ul-Husna",m_home:"Bosh ekranga qo'shish",m_home_d:"Oddiy ilova kabi oching",m_home_done:"Bosh ekranda bor ✅",
   tr_hint:"Bugun o'qigan namozlaringizni belgilang",tr_streak:"Ketma-ket kunlar",tr_week:"So'nggi 7 kun",
   r_title:"Ramazon {y}",r_in:"Ramazongacha",r_days:"{n} kun",r_iftar:"Iftorgacha",r_suhoor:"Saharlik tugashiga",r_day:"Kun",r_s:"Saharlik",r_i:"Iftor",r_mub:"Ramazon muborak 🌙",r_over:"Allohdan ro'zangiz qabul bo'lsin 🤍",
   mo_city:"{c} atrofida",mo_near:"📍 Yonimda",mo_load:"Masjidlar qidirilmoqda…",mo_none:"Yaqin atrofda masjid topilmadi",mo_err:"Xaritani yuklab bo'lmadi. Keyinroq urinib ko'ring.",mo_route:"Yo'nalish",mo_noname:"Masjid",km:"km",mt:"m",
@@ -722,7 +723,7 @@ const LX = {
   q_title:"Самти қибла",q_deg:"Аз шимол",q_dist:"То Макка {km} км",q_turn:"Телефонро гардонед, то 🕋 ба аломати боло расад",q_ok:"Шумо рӯ ба қибла ҳастед 🤍",q_enable:"🧭 Фаъол кардани компас",q_nocompass:"Дар ин дастгоҳ компас нест. Қибла аз шимол ба самти ақрабаки соат {deg}°.",q_calib:"Компас нодуруст? Телефонро ба шакли ҳашт гардонед.",q_flat:"Телефонро рост нигоҳ доред",
   c_today:"Имрӯз",
   s_goal:"аз {n}",s_reset:"↺ Аз нав",s_total:"Ҳамагӣ",s_done:"Ба ҳадаф расидед! 🤍",
-  m_tracker:"Рӯйхати намозҳо",m_tracker_d:"Намозҳоро қайд кунед, силсиларо нигоҳ доред",m_ramadan:"Рамазон",m_ramadan_d:"Саҳарӣ, ифтор ва вақти боқимонда",m_mosques:"Масҷидҳои наздик",m_mosques_d:"Харитаи масҷидҳои атроф",m_names:"99 номи Аллоҳ",m_names_d:"Ал-Асмоу-л-Ҳусно",m_home:"Ба экрани асосӣ",m_home_d:"Мисли барномаи оддӣ кушоед",m_home_done:"Аллакай дар экрани асосӣ ✅",
+  m_tracker:"Рӯйхати намозҳо",m_tracker_d:"Намозҳоро қайд кунед, силсиларо нигоҳ доред",m_ramadan:"Рамазон",m_ramadan_d:"Саҳарӣ, ифтор ва вақти боқимонда",m_mosques:"Масҷидҳои наздик",m_mosques_d:"Харитаи масҷидҳои атроф",m_quran:"Қуръон",m_quran_d:"Оят ба оят ё мисли мусҳаф хонед",m_names:"99 номи Аллоҳ",m_names_d:"Ал-Асмоу-л-Ҳусно",m_home:"Ба экрани асосӣ",m_home_d:"Мисли барномаи оддӣ кушоед",m_home_done:"Аллакай дар экрани асосӣ ✅",
   tr_hint:"Намозҳои имрӯз хондаатонро қайд кунед",tr_streak:"Силсила, рӯз",tr_week:"7 рӯзи охир",
   r_title:"Рамазон {y}",r_in:"То Рамазон",r_days:"{n} рӯз",r_iftar:"То ифтор",r_suhoor:"То анҷоми саҳарӣ",r_day:"Рӯз",r_s:"Саҳарӣ",r_i:"Ифтор",r_mub:"Рамазон муборак 🌙",r_over:"Аллоҳ рӯзаатонро қабул кунад 🤍",
   mo_city:"Атрофи {c}",mo_near:"📍 Наздики ман",mo_load:"Ҷустуҷӯи масҷидҳо…",mo_none:"Дар наздикӣ масҷид ёфт нашуд",mo_err:"Харита бор нашуд. Баъдтар кӯшиш кунед.",mo_route:"Роҳ",mo_noname:"Масҷид",km:"км",mt:"м",
@@ -736,7 +737,7 @@ const LX = {
   q_title:"اتجاه القبلة",q_deg:"من الشمال",q_dist:"{km} كم إلى مكة",q_turn:"أدر هاتفك حتى تصل 🕋 إلى العلامة في الأعلى",q_ok:"أنت تستقبل القبلة 🤍",q_enable:"🧭 تشغيل البوصلة",q_nocompass:"لا توجد بوصلة في هذا الجهاز. القبلة {deg}° مع عقارب الساعة من الشمال.",q_calib:"البوصلة غير دقيقة؟ حرّك هاتفك على شكل الرقم ثمانية.",q_flat:"أمسك الهاتف بشكل مستوٍ",
   c_today:"اليوم",
   s_goal:"من {n}",s_reset:"↺ إعادة",s_total:"المجموع",s_done:"تم بلوغ الهدف! 🤍",
-  m_tracker:"متابعة الصلوات",m_tracker_d:"سجّل صلواتك وحافظ على الاستمرار",m_ramadan:"رمضان",m_ramadan_d:"السحور والإفطار والعد التنازلي",m_mosques:"مساجد قريبة",m_mosques_d:"خريطة المساجد من حولك",m_names:"أسماء الله الحسنى",m_names_d:"٩٩ اسماً",m_home:"إضافة إلى الشاشة الرئيسية",m_home_d:"افتحه كأي تطبيق",m_home_done:"موجود على الشاشة الرئيسية ✅",
+  m_tracker:"متابعة الصلوات",m_tracker_d:"سجّل صلواتك وحافظ على الاستمرار",m_ramadan:"رمضان",m_ramadan_d:"السحور والإفطار والعد التنازلي",m_mosques:"مساجد قريبة",m_mosques_d:"خريطة المساجد من حولك",m_quran:"القرآن الكريم",m_quran_d:"اقرأ آية بآية أو بصفحات المصحف",m_names:"أسماء الله الحسنى",m_names_d:"٩٩ اسماً",m_home:"إضافة إلى الشاشة الرئيسية",m_home_d:"افتحه كأي تطبيق",m_home_done:"موجود على الشاشة الرئيسية ✅",
   tr_hint:"ضع علامة على الصلوات التي أديتها اليوم",tr_streak:"أيام متتالية",tr_week:"آخر ٧ أيام",
   r_title:"رمضان {y}",r_in:"حتى رمضان",r_days:"{n} يوم",r_iftar:"حتى الإفطار",r_suhoor:"حتى نهاية السحور",r_day:"اليوم",r_s:"السحور",r_i:"الإفطار",r_mub:"رمضان مبارك 🌙",r_over:"تقبّل الله صيامك 🤍",
   mo_city:"حول {c}",mo_near:"📍 بالقرب مني",mo_load:"جارٍ البحث عن المساجد…",mo_none:"لم يتم العثور على مساجد قريبة",mo_err:"تعذر تحميل الخريطة. حاول لاحقاً.",mo_route:"الطريق",mo_noname:"مسجد",km:"كم",mt:"م",
@@ -912,6 +913,7 @@ function go(tab) {
   if (tab === "admin") renderAdmin();
 }
 function openSub(name) {
+  if (name === "quran") { location.href = "/quran?l=" + encodeURIComponent(LANG); return; }
   SUB = name; show(name);
   try { tg?.BackButton?.show(); } catch (e) {}
   ({tracker: renderTracker, ramadan: renderRamadan, mosques: openMosques, names: renderNames, settings: renderSettings,
@@ -1072,7 +1074,7 @@ function renderMore() {
   $("moreTitle").textContent = T.t_more;
   const items = [["tracker", "✅", "m_tracker", "m_tracker_d"], ["challenges", "🤝", "m_ch", "m_ch_d"], ["azkar", "🌅", "m_azkar", "m_azkar_d"], ["duas", "🤲", "m_duas", "m_duas_d"],
     ["qada", "🔁", "m_qada", "m_qada_d"], ["dates", "📆", "m_dates", "m_dates_d"], ["ramadan", "🌙", "m_ramadan", "m_ramadan_d"],
-    ["cities", "✈️", "m_cities", "m_cities_d"], ["names", "📖", "m_names", "m_names_d"], ["invite", "🤲", "m_invite", "m_invite_d"], ["support", "🤍", "m_sup", "m_sup_d"], ["settings", "⚙️", "m_settings", "m_settings_d"]];
+    ["cities", "✈️", "m_cities", "m_cities_d"], ["quran", "📖", "m_quran", "m_quran_d"], ["names", "☪️", "m_names", "m_names_d"], ["invite", "🤲", "m_invite", "m_invite_d"], ["support", "🤍", "m_sup", "m_sup_d"], ["settings", "⚙️", "m_settings", "m_settings_d"]];
   if (DATA && DATA.ai && DATA.ai.enabled) items.unshift(["ai", "🤖", "m_ai", "m_ai_d"]);
   let h = items.map(([id, ic, t1, t2]) => `<button class="item" data-sub="${id}"><div class="ico">${ic}</div><div><div class="tt">${tr(t1)}</div><div class="ds">${tr(t2)}</div></div><div class="ch">›</div></button>`).join("");
   if (ver("8.0") && tg.addToHomeScreen) h += `<button class="item" id="homeBtn"><div class="ico">📲</div><div><div class="tt">${tr("m_home")}</div><div class="ds" id="homeDs">${tr("m_home_d")}</div></div></button>`;

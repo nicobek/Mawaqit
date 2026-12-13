@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Quran</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg: var(--tg-theme-bg-color, #0e1829);
+  --card: var(--tg-theme-secondary-bg-color, #16233a);
+  --text: var(--tg-theme-text-color, #eef2f8);
+  --hint: var(--tg-theme-hint-color, #8b98ad);
+  --link: var(--tg-theme-link-color, #d4af37);
+  --gold:#d4af37; --gold-soft:rgba(212,175,55,.16); --green:#22a37a; --line:rgba(127,140,160,.18);
+  --safe-top: var(--tg-content-safe-area-inset-top, 0px);
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
+  --on-gold:#1b1404;
+}
+html[data-theme="night"]{--bg:#0b1220;--card:#151f33;--text:#eef2f8;--hint:#8b98ad;--link:#d4af37}
+html[data-theme="emerald"]{--bg:#06261e;--card:#0d372b;--text:#eafaf3;--hint:#8fbcac;--link:#e2c45c;--gold:#e2c45c;--gold-soft:rgba(226,196,92,.16);--green:#34d399;--line:rgba(160,220,200,.14)}
+html[data-theme="sand"]{--bg:#f6efe3;--card:#fffaf1;--text:#2c2416;--hint:#8c7d63;--link:#9a6b00;--gold:#c08a14;--gold-soft:rgba(192,138,20,.14);--line:rgba(80,60,20,.14)}
+html[data-theme="azure"]{--bg:#edf4ff;--card:#ffffff;--text:#0f2240;--hint:#6b7c99;--link:#2f6fe4;--gold:#2f7cf6;--gold-soft:rgba(47,124,246,.12);--on-gold:#ffffff;--line:rgba(30,60,120,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:600px;margin:0 auto;padding:calc(10px + var(--safe-top)) 14px calc(30px + var(--safe-bottom))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + var(--safe-top)) 14px 8px;margin:0 -14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.bar .t{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.ib{width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:18px;flex:none}
+.sub{color:var(--hint);font-size:13px}
+h1{font-size:24px;margin:6px 0 2px}
+.search{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;margin:10px 0}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:6px 0 10px}
+.seg button{flex:1;padding:8px;border-radius:10px;font-weight:600;font-size:14px;color:var(--hint)}
+.seg button.on{background:var(--gold);color:var(--on-gold)}
+.cont{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:linear-gradient(135deg,var(--gold-soft),var(--card));border:1px solid var(--gold-soft);border-radius:18px;padding:14px;margin:10px 0}
+.cont .big{font-size:26px}
+.sr{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 12px;border-radius:14px;background:var(--card);margin:7px 0}
+.num{width:38px;height:38px;flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--gold-soft);color:var(--gold);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.sr .nm{font-weight:700}
+.sr>div:nth-child(2){min-width:0}.sr .ar{white-space:nowrap;margin-inline-start:auto;font-family:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;font-size:22px;color:var(--gold);direction:rtl}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{padding:8px 14px;border-radius:999px;background:var(--bg);font-weight:600;font-size:14px;border:1px solid var(--line)}
+.chip.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+/* surah header */
+.sh{margin:14px 0 6px;padding:14px 10px;text-align:center;border:2px solid var(--gold);border-radius:14px;background:var(--gold-soft);position:relative}
+.sh .a{font-family:"Amiri Quran","Amiri",serif;font-size:30px;color:var(--gold);direction:rtl}
+.sh .m{font-size:12.5px;color:var(--hint);margin-top:2px}
+.bsm{text-align:center;font-family:"Amiri Quran","Amiri",serif;font-size:28px;margin:12px 0 6px;direction:rtl}
+.vs{background:var(--card);border-radius:16px;padding:12px 14px;margin:10px 0;border:1px solid transparent}
+.vs.mark{border-color:var(--gold)}
+.vs .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vs .hd .num{width:30px;height:30px;font-size:12px}
+.vs .ar{font-family:"Amiri Quran","Amiri","Noto Naskh Arabic","Scheherazade New",serif;line-height:2.15;direction:rtl;text-align:right}
+.vs .tl{color:var(--hint);font-style:italic;margin-top:8px;font-size:.62em}
+.vs .tx{margin-top:8px;line-height:1.5}
+.nav2{display:flex;gap:10px;margin:18px 0}
+.nav2 button{flex:1;padding:13px;border-radius:14px;background:var(--card);font-weight:600}
+/* mushaf */
+.pg.paper{background:#fbf5e6;color:#161616!important}.pg{background:var(--card);border-radius:14px;padding:12px 8px;margin:8px 0;min-height:60vh;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.ln{display:flex;flex-direction:row;direction:rtl;white-space:nowrap;align-items:center;min-height:1.9em;line-height:1.9}
+.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
+.w{cursor:pointer;border-radius:4px}
+.w.hl{background:var(--gold-soft);outline:1px solid var(--gold)}
+.paper .ph{background:#f1e4bf}.ph{margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
+.pinfo{display:flex;justify-content:space-between;color:var(--hint);font-size:13px;padding:0 4px}
+.pn{display:flex;gap:8px;align-items:center;margin:10px 0}
+.pn button{flex:1;padding:12px;border-radius:14px;background:var(--card);font-weight:700}
+.pn input{width:76px;text-align:center;padding:12px 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:700}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4)}
+.sheet .box{width:100%;max-width:600px;margin:0 8px calc(8px + var(--safe-bottom));border-radius:24px;padding:16px;background:var(--card);max-height:82vh;overflow:auto}
+.sheet .ar{font-family:"Amiri Quran","Amiri",serif;font-size:26px;line-height:2.1;direction:rtl;text-align:right;margin:6px 0}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts button{flex:1;min-width:120px;padding:12px;border-radius:14px;background:var(--bg);font-weight:600;border:1px solid var(--line)}
+.acts button.pri{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.set label{display:block;font-weight:600;margin:14px 0 4px}
+input[type=range]{width:100%}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--green)}.sw.on::after{left:21px}
+.toast{position:fixed;left:50%;bottom:calc(30px + var(--safe-bottom));transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;font-size:14px}
+.cr{color:var(--hint);font-size:11.5px;margin-top:22px;text-align:center;line-height:1.5}
+.load{text-align:center;color:var(--hint);padding:40px 0}
+</style></head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="sheet" id="sheet" hidden><div class="box" id="sbox"></div></div>
+<script src="/emoji.js"></script>
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+try { tg.ready(); tg.expand(); } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CYR_APOS = "'ʻʼ’‘`";
+const CYR_1 = {a:"а",b:"б",c:"ц",d:"д",e:"е",f:"ф",g:"г",h:"ҳ",i:"и",j:"ж",k:"к",l:"л",m:"м",n:"н",o:"о",p:"п",q:"қ",r:"р",s:"с",t:"т",u:"у",v:"в",w:"в",x:"х",y:"й",z:"з"};
+const CYR_WORDS = {sentabr:"сентябр",oktabr:"октябр",iyun:"июн",iyul:"июл",yanvar:"январ",mawaqit:"Mawaqit",telegram:"Telegram",mawaqittimebot:"MawaqitTimeBot",fevral:"феврал",dekabr:"декабр",noyabr:"ноябр",avgust:"август"};
+const CYR_KEEP = /(\{[^}]*\}|<b>N<\/b>|<[^>]+>|https?:\/\/\S+|@\w+|&\w+;)/;
+const CYR_WORD = new RegExp("[A-Za-z" + CYR_APOS + "]+", "g");
+const isUp = c => c !== c.toLowerCase() && c === c.toUpperCase();
+function cyrWord(w) {
+  const strip = s => s.replace(new RegExp("^[" + CYR_APOS + "]+|[" + CYR_APOS + "]+$", "g"), "");
+  const low = strip(w.toLowerCase());
+  for (const k in CYR_WORDS) if (low.startsWith(k) && low.length > k.length && CYR_APOS.includes(low[k.length])) return CYR_WORDS[k] + "’" + cyrWord(w.slice(k.length + 1));
+  if (low in CYR_WORDS) { let o = CYR_WORDS[low]; if (isUp(w[0]) && o[0] === o[0].toLowerCase()) o = o[0].toUpperCase() + o.slice(1); return o; }
+  const res = []; let i = 0; const n = w.length;
+  while (i < n) {
+    const c = w[i], lc = c.toLowerCase(), nx = i + 1 < n ? w[i + 1].toLowerCase() : "", up = isUp(c);
+    let ch;
+    if (CYR_APOS.includes(c)) { res.push(res.length && i > 0 && res[res.length - 1] !== "ъ" ? "ъ" : ""); i++; continue; }
+    if ((lc === "o" || lc === "g") && nx && CYR_APOS.includes(nx)) { ch = lc === "o" ? "ў" : "ғ"; i += 2; }
+    else if (lc === "s" && nx === "h") { ch = "ш"; i += 2; }
+    else if (lc === "c" && nx === "h") { ch = "ч"; i += 2; }
+    else if (lc === "y" && "oaue".includes(nx) && nx && !(nx === "o" && i + 2 < n && CYR_APOS.includes(w[i + 2]))) { ch = {o: "ё", u: "ю", a: "я", e: "е"}[nx]; i += 2; }
+    else if (lc === "e") { ch = (i === 0 || "aeiouAEIOU".includes(w[i - 1])) ? "э" : "е"; i++; }
+    else if (lc in CYR_1) { ch = CYR_1[lc]; i++; }
+    else { ch = c; i++; }
+    res.push(up ? ch.toUpperCase() : ch);
+  }
+  const out = res.join("");
+  const letters = w.replace(new RegExp("[" + CYR_APOS + "]", "g"), "");
+  if (letters.length > 1 && letters === letters.toUpperCase()) return out.toUpperCase();
+  if (isUp(w[0])) return [...w.slice(1)].some(isUp) ? out : out[0].toUpperCase() + out.slice(1).toLowerCase();
+  return out;
+}
+function toCyr(x) {
+  if (Array.isArray(x)) return x.map(toCyr);
+  if (x && typeof x === "object") { const o = {}; for (const k in x) o[k] = toCyr(x[k]); return o; }
+  if (typeof x !== "string") return x;
+  return x.split(CYR_KEEP).map((p, i) => i % 2 ? p : p.replace(CYR_WORD, cyrWord)).join("");
+}
+const QS = new URLSearchParams(location.search);
+let LANG = (QS.get("l") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || "en").toLowerCase();
+if (!["en","ru","uz","uzc","tg","ar"].includes(LANG)) LANG = LANG.startsWith("ru") ? "ru" : LANG.startsWith("uz") ? "uz" : LANG.startsWith("tg") ? "tg" : "en";
+const X = {
+ en:{jz:"Juz",title:"Quran",search:"Search a surah or type 2:255",cont:"Continue reading",surahs:"Surahs",juz:"Juz",mk:"Meccan",md:"Medinan",ay:"verses",verse:"verse",
+  rd:"Verse by verse",mu:"Mushaf",set:"Settings",tran:"Translation",off:"Off",trl:"Transliteration",fs:"Font size",style:"Mushaf style",st1:"Classic",st2:"Modern",st4:"Tajweed",
+  page:"Page",go:"Go",copy:"Copy",copied:"Copied",mark:"Continue from here",marked:"Saved. You can continue from here",open_p:"Open page",open_v:"Read the surah",next:"Next",prev:"Previous",nxts:"Next surah",prvs:"Previous surah",
+  loading:"Loading…",err:"Could not load. Check your connection.",back:"Back",src:"Text: Tanzil · translations: Quran.com (Muhammad Sodiq Muhammad Yusuf, E. Kuliev, Saheeh International, AbdolMohammad Ayati) · Mushaf fonts: King Fahd Complex via Quran.com",
+  open_ayah:"Open",tj_no:"Colour tajweed is not supported by this device"},
+ ru:{jz:"Джуз",title:"Коран",search:"Найти суру или ввести 2:255",cont:"Продолжить чтение",surahs:"Суры",juz:"Джузы",mk:"Мекканская",md:"Мединская",ay:"аятов",verse:"аят",
+  rd:"Аят за аятом",mu:"Мусхаф",set:"Настройки",tran:"Перевод",off:"Выкл",trl:"Транскрипция",fs:"Размер шрифта",style:"Стиль мусхафа",st1:"Классический",st2:"Современный",st4:"Таджвид",
+  page:"Страница",go:"Перейти",copy:"Копировать",copied:"Скопировано",mark:"Продолжить отсюда",marked:"Сохранено. Можно продолжить отсюда",open_p:"Открыть страницу",open_v:"Читать суру",next:"Дальше",prev:"Назад",nxts:"Следующая сура",prvs:"Предыдущая сура",
+  loading:"Загрузка…",err:"Не удалось загрузить. Проверьте интернет.",back:"Назад",src:"Текст: Tanzil · переводы: Quran.com (Мухаммад Содик Мухаммад Юсуф, Э. Кулиев, Saheeh International, Абдулмухаммад Аяти) · шрифты мусхафа: Комплекс имени короля Фахда через Quran.com",
+  open_ayah:"Открыть",tj_no:"Цветной таджвид не поддерживается на этом устройстве"},
+ uz:{jz:"Juz",title:"Qur'on",search:"Sura qidiring yoki 2:255 yozing",cont:"O'qishni davom ettirish",surahs:"Suralar",juz:"Juzlar",mk:"Makkiy",md:"Madaniy",ay:"oyat",verse:"oyat",
+  rd:"Oyatma-oyat",mu:"Mushaf",set:"Sozlamalar",tran:"Tarjima",off:"O'chiq",trl:"Transkripsiya",fs:"Shrift hajmi",style:"Mushaf uslubi",st1:"Klassik",st2:"Zamonaviy",st4:"Tajvid",
+  page:"Sahifa",go:"O'tish",copy:"Nusxalash",copied:"Nusxalandi",mark:"Shu yerdan davom etish",marked:"Saqlandi. Shu yerdan davom etishingiz mumkin",open_p:"Sahifani ochish",open_v:"Surani o'qish",next:"Keyingi",prev:"Oldingi",nxts:"Keyingi sura",prvs:"Oldingi sura",
+  loading:"Yuklanmoqda…",err:"Yuklab bo'lmadi. Internetni tekshiring.",back:"Orqaga",src:"Matn: Tanzil · tarjimalar: Quran.com (Muhammad Sodiq Muhammad Yusuf, E. Kuliyev, Saheeh International, Ayati) · mushaf shriftlari: King Fahd Complex (Quran.com orqali)",
+  open_ayah:"Ochish",tj_no:"Rangli tajvid bu qurilmada ishlamaydi"},
+ tg:{jz:"Ҷуз",title:"Қуръон",search:"Сура ҷустуҷӯ кунед ё 2:255 нависед",cont:"Идомаи хондан",surahs:"Сурахо",juz:"Ҷузҳо",mk:"Маккӣ",md:"Мадинӣ",ay:"оят",verse:"оят",
+  rd:"Оят ба оят",mu:"Мусҳаф",set:"Танзимот",tran:"Тарҷума",off:"Хомӯш",trl:"Транскрипсия",fs:"Андозаи ҳарф",style:"Услуби мусҳаф",st1:"Классикӣ",st2:"Муосир",st4:"Таҷвид",
+  page:"Саҳифа",go:"Рафтан",copy:"Нусха",copied:"Нусха шуд",mark:"Аз ин ҷо идома додан",marked:"Захира шуд. Аз ин ҷо идома додан мумкин аст",open_p:"Кушодани саҳифа",open_v:"Хондани сура",next:"Баъдӣ",prev:"Қаблӣ",nxts:"Сураи баъдӣ",prvs:"Сураи қаблӣ",
+  loading:"Боргирӣ…",err:"Боргирӣ нашуд. Интернетро санҷед.",back:"Бозгашт",src:"Матн: Tanzil · тарҷумаҳо: Quran.com (Муҳаммад Содиқ Муҳаммад Юсуф, Э. Кулиев, Saheeh International, Аётӣ) · ҳарфҳои мусҳаф: Маҷмааи шоҳ Фаҳд тавассути Quran.com",
+  open_ayah:"Кушодан",tj_no:"Таҷвиди рангин дар ин дастгоҳ кор намекунад"},
+ ar:{jz:"الجزء",title:"القرآن الكريم",search:"ابحث عن سورة أو اكتب 2:255",cont:"تابع القراءة",surahs:"السور",juz:"الأجزاء",mk:"مكية",md:"مدنية",ay:"آية",verse:"آية",
+  rd:"آية بآية",mu:"المصحف",set:"الإعدادات",tran:"الترجمة",off:"إيقاف",trl:"النطق",fs:"حجم الخط",style:"نمط المصحف",st1:"كلاسيكي",st2:"حديث",st4:"التجويد",
+  page:"صفحة",go:"انتقال",copy:"نسخ",copied:"تم النسخ",mark:"تابع من هنا",marked:"تم الحفظ. يمكنك المتابعة من هنا",open_p:"فتح الصفحة",open_v:"قراءة السورة",next:"التالي",prev:"السابق",nxts:"السورة التالية",prvs:"السورة السابقة",
+  loading:"جارٍ التحميل…",err:"تعذّر التحميل. تحقق من الاتصال.",back:"رجوع",src:"النص: Tanzil · الترجمات: Quran.com · خطوط المصحف: مجمع الملك فهد عبر Quran.com",
+  open_ayah:"فتح",tj_no:"التجويد الملوّن غير مدعوم على هذا الجهاز"}
+};
+X.uzc = X.uz;
+const T = k => { const v = (X[LANG] || X.en)[k]; return LANG === "uzc" ? toCyr(v) : (v ?? X.en[k] ?? k); };
+const AD = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+document.documentElement.lang = LANG === "uzc" ? "uz" : LANG;
+if (LANG === "ar") document.documentElement.dir = "rtl";
+document.title = T("title");
+
+/* theme */
+function applyTheme(th){ if (["night","emerald","sand","azure"].includes(th)) document.documentElement.setAttribute("data-theme", th);
+  try { const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); if (/^#[0-9a-f]{6}$/i.test(bg)) { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } else { tg.setHeaderColor("bg_color"); tg.setBackgroundColor("bg_color"); } } catch (e) {} }
+try { tg.CloudStorage.getItem("app_theme", (e, v) => { if (!e && v) applyTheme(v); }); } catch (e) { try { applyTheme(localStorage.getItem("app_theme")); } catch (e2) {} }
+
+/* state */
+const DEF_TR = {ru:"ru", uz:"uz", uzc:"uz", tg:"tg", en:"en", ar:"en"}[LANG];
+const COLR = (() => { try { return CSS.supports("font-tech(color-COLRv1)") || /Chrome\/(1[1-9]\d|[2-9]\d\d)/.test(navigator.userAgent) } catch (e) { return false } })();
+let S = {tr: DEF_TR, trl: false, fs: 28, style: "v1", last: null};
+try { Object.assign(S, JSON.parse(localStorage.getItem("quran_s") || "{}")); } catch (e) {}
+if (S.style === "v4" && !COLR) S.style = "v1";
+const save = () => { try { localStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} try { tg.CloudStorage.setItem("quran_s", JSON.stringify(S)); } catch (e) {} };
+try { tg.CloudStorage.getItem("quran_s", (e, v) => { if (!e && v && !localStorage.getItem("quran_s")) { try { Object.assign(S, JSON.parse(v)); } catch (x) {} } }); } catch (e) {}
+function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+function haptic(){ try { tg.HapticFeedback.selectionChanged(); } catch (e) {} }
+
+/* data */
+let META = null; const SC = {}, PC = {};
+async function jget(u){ const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
+async function meta(){ if (!META) META = await jget("/quran/meta.json"); return META; }
+async function surah(n){ return SC[n] || (SC[n] = await jget(`/quran/s/${n}.json`)); }
+async function pageData(p){ return PC[p] || (PC[p] = await jget(`/quran/p/${p}.json`)); }
+const sname = m => LANG === "ru" ? m.ru : m.en;
+const trText = (d, i) => { if (S.tr === "off") return ""; const t = d[S.tr] ? d[S.tr][i] : ""; return (S.tr === "uz" && LANG === "uzc") ? toCyr(t) : t; };
+
+/* router */
+let VIEW = "list", CUR = {};
+function go(h){ location.hash = h; }
+window.addEventListener("hashchange", route);
+function route(){
+  closeSheet(); window.removeEventListener("scroll", onScrollSave);
+  const h = location.hash.replace(/^#/, "").split("/");
+  try { if (h[0] === "s") { tg.BackButton.show(); return readerView(+h[1], +h[2] || 1); }
+        if (h[0] === "p") { tg.BackButton.show(); return pageView(+h[1] || 1, h[2]); } } catch (e) {}
+  try { tg.BackButton.hide(); } catch (e) {}
+  listView();
+}
+function back(){ if (location.hash && location.hash !== "#") { if (history.length > 1) history.back(); else go(""); } else { location.href = "/"; } }
+try { tg.BackButton.onClick(back); } catch (e) {}
+
+/* LIST */
+let LTAB = "s";
+async function listView(){
+  VIEW = "list"; const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
+  let M; try { M = await meta(); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
+  app.innerHTML = `<div class="top" style="display:flex;align-items:center;gap:10px"><button class="ib" id="bk">‹</button><h1 style="margin:0;flex:1">📖 ${esc(T("title"))}</h1><button class="ib" id="stb">⚙️</button></div>
+   <input class="search" id="q" placeholder="${esc(T("search"))}" autocomplete="off">
+   <div id="cont"></div>
+   <div class="seg"><button data-t="s">${T("surahs")}</button><button data-t="j">${T("juz")}</button><button data-t="p">${T("mu")}</button></div>
+   <div id="lst"></div><div class="cr">${esc(T("src"))}</div>`;
+  $("bk").onclick = () => { location.href = "/"; }; $("stb").onclick = () => settings();
+  if (S.last) { const m = M.s[S.last.s - 1];
+    $("cont").innerHTML = `<button class="cont" id="cb"><div class="big">🔖</div><div><div style="font-weight:700">${esc(T("cont"))}</div><div class="sub">${esc(sname(m))} · ${m.n}:${S.last.a}${S.last.mode === "p" ? " · " + T("page") + " " + S.last.p : ""}</div></div></button>`;
+    $("cb").onclick = () => go(S.last.mode === "p" && S.last.p ? `p/${S.last.p}` : `s/${S.last.s}/${S.last.a}`); }
+  const draw = () => {
+    const q = $("q").value.trim().toLowerCase();
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.t === LTAB));
+    let h = "";
+    const mm = q.match(/^(\d{1,3})\s*[:\/. ]\s*(\d{1,3})$/);
+    if (mm && +mm[1] >= 1 && +mm[1] <= 114) { const m = M.s[+mm[1] - 1]; if (+mm[2] >= 1 && +mm[2] <= m.v) h += `<button class="sr" data-go="s/${mm[1]}/${mm[2]}"><div class="num">${mm[1]}</div><div><div class="nm">${esc(sname(m))} · ${mm[1]}:${mm[2]}</div><div class="sub">${T("open_ayah")}</div></div></button>`; }
+    if (LTAB === "s" || q) {
+      const L = M.s.filter(m => !q || String(m.n) === q || m.s.toLowerCase().includes(q) || m.en.toLowerCase().includes(q) || m.ru.toLowerCase().includes(q) || m.ar.includes(q) || m.s.toLowerCase().replace(/[^a-z]/g, "").includes(q.replace(/[^a-z]/g, "")) && /[a-z]/.test(q));
+      h += L.map(m => `<button class="sr" data-go="s/${m.n}/1"><div class="num">${m.n}</div><div><div class="nm">${esc(m.s)}</div><div class="sub">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div><div class="ar">${m.ar}</div></button>`).join("");
+    } else if (LTAB === "j") {
+      h += M.juz.map(j => { const m = M.s[j[1] - 1]; return `<button class="sr" data-go="s/${j[1]}/${j[2]}"><div class="num">${j[0]}</div><div><div class="nm">${T("jz")} ${j[0]}</div><div class="sub">${esc(sname(m))} ${j[1]}:${j[2]} · ${T("page")} ${j[3]}</div></div><div class="ar">${m.ar}</div></button>`; }).join("");
+    } else {
+      h += `<div class="pn"><input id="pj" type="number" min="1" max="604" placeholder="1–604"><button id="pjb">${T("go")}</button></div>` +
+        M.s.map(m => `<button class="sr" data-go="p/${m.p[0]}"><div class="num">${m.n}</div><div><div class="nm">${esc(m.s)}</div><div class="sub">${T("page")} ${m.p[0]}–${m.p[1]}</div></div><div class="ar">${m.ar}</div></button>`).join("");
+    }
+    $("lst").innerHTML = h || `<div class="load">—</div>`;
+    $("lst").querySelectorAll("[data-go]").forEach(b => b.onclick = () => { haptic(); go(b.dataset.go); });
+    const pjb = $("pjb"); if (pjb) pjb.onclick = () => { const v = Math.max(1, Math.min(604, +$("pj").value || 0)); if (v) go(`p/${v}`); };
+  };
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { LTAB = b.dataset.t; $("q").value = ""; draw(); });
+  $("q").oninput = draw; draw();
+}
+
+/* READER: verse by verse */
+async function readerView(n, a){
+  VIEW = "read"; CUR = {s: n, a};
+  const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
+  let M, D; try { M = await meta(); D = await surah(n); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
+  const m = M.s[n - 1];
+  const verse = i => {
+    const tl = S.trl && D.tr[i] ? `<div class="tl">${esc(D.tr[i])}</div>` : ""; const tx = trText(D, i);
+    return `<div class="vs ${S.last && S.last.s === n && S.last.a === i + 1 ? "mark" : ""}" id="v${i + 1}" data-a="${i + 1}"><div class="hd"><div class="num">${i + 1}</div></div>
+      <div class="ar" style="font-size:${S.fs}px">${D.a[i]}</div>${tl}${tx ? `<div class="tx">${esc(tx)}</div>` : ""}</div>`;
+  };
+  app.innerHTML = `<div class="bar"><button class="ib" id="bk">‹</button><div class="t">${esc(m.s)} · ${m.n}</div><button class="ib" id="mu" title="${esc(T("mu"))}">📄</button><button class="ib" id="stb">⚙️</button></div>
+   <div class="sh"><div class="a">سورة ${m.ar}</div><div class="m">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div>
+   ${m.bp ? `<div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}
+   <div id="vl">${D.a.map((_, i) => verse(i)).join("")}</div>
+   <div class="nav2">${n > 1 ? `<button id="pv">‹ ${esc(M.s[n - 2].s)}</button>` : ""}${n < 114 ? `<button id="nx">${esc(M.s[n].s)} ›</button>` : ""}</div>`;
+  $("bk").onclick = () => go(""); $("stb").onclick = () => settings(() => readerView(n, CUR.a));
+  $("mu").onclick = () => go(`p/${D.pg[Math.max(0, (CUR.a || 1) - 1)]}`);
+  if ($("pv")) $("pv").onclick = () => go(`s/${n - 1}/1`); if ($("nx")) $("nx").onclick = () => go(`s/${n + 1}/1`);
+  $("vl").querySelectorAll(".vs").forEach(el => el.onclick = () => verseSheet(n, +el.dataset.a, "v"));
+  const el = $("v" + a); if (a > 1 && el) setTimeout(() => el.scrollIntoView({block: "start"}), 50); else window.scrollTo(0, 0);
+  window.addEventListener("scroll", onScrollSave, {passive: true});
+}
+let sst = 0;
+function onScrollSave(){ clearTimeout(sst); sst = setTimeout(() => {
+  if (VIEW !== "read") return; const els = document.querySelectorAll("#vl .vs"); let cur = 1;
+  for (const e of els) { if (e.getBoundingClientRect().bottom > 70) { cur = +e.dataset.a; break; } }
+  CUR.a = cur; }, 250); }
+
+/* verse sheet */
+async function verseSheet(n, a, from){
+  const M = await meta(), D = await surah(n), m = M.s[n - 1], i = a - 1, tx = trText(D, i);
+  $("sbox").innerHTML = `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${esc(m.s)} · ${n}:${a}</b><button class="ib" id="sx">✕</button></div>
+   <div class="ar">${D.a[i]}</div>${S.trl && D.tr[i] ? `<div class="sub" style="font-style:italic">${esc(D.tr[i])}</div>` : ""}${tx ? `<div style="line-height:1.55;margin-top:6px">${esc(tx)}</div>` : ""}
+   <div class="acts"><button class="pri" id="a1">🔖 ${esc(T("mark"))}</button><button id="a2">📋 ${esc(T("copy"))}</button><button id="a3">${from === "p" ? "📖 " + esc(T("open_v")) : "📄 " + esc(T("open_p"))}</button></div>`;
+  $("sheet").hidden = false; $("sx").onclick = closeSheet; $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(); };
+  $("a1").onclick = () => { S.last = {s: n, a, p: D.pg[i], mode: from === "p" ? "p" : "v"}; save(); toast(T("marked")); document.querySelectorAll(".vs.mark").forEach(e => e.classList.remove("mark")); const e = $("v" + a); if (e) e.classList.add("mark"); closeSheet(); };
+  $("a2").onclick = async () => { const t = `${D.a[i]}\n${tx}\n— ${m.s} ${n}:${a}`; try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) {} ta.remove(); } toast(T("copied")); };
+  $("a3").onclick = () => { closeSheet(); if (from === "p") go(`s/${n}/${a}`); else go(`p/${D.pg[i]}/${n}:${a}`); };
+}
+function closeSheet(){ $("sheet").hidden = true; }
+
+/* settings */
+function settings(after){
+  const trs = [["ru","Русский"],["uz","O'zbekcha"],["en","English"],["tg","Тоҷикӣ"],["off",T("off")]];
+  const sts = [["v1",T("st1")],["v2",T("st2")]]; if (COLR) sts.push(["v4",T("st4")]);
+  $("sbox").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>⚙️ ${esc(T("set"))}</b><button class="ib" id="sx">✕</button></div><div class="set">
+   <label>${esc(T("tran"))}</label><div class="chips" id="c1">${trs.map(([k,v]) => `<button class="chip ${S.tr === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div>
+   <div class="toggle"><span>${esc(T("trl"))}</span><div class="sw ${S.trl ? "on" : ""}" id="trl"></div></div>
+   <label>${esc(T("fs"))}: <span id="fsv">${S.fs}</span></label><input type="range" id="fs" min="20" max="48" value="${S.fs}">
+   <label>${esc(T("style"))}</label><div class="chips" id="c2">${sts.map(([k,v]) => `<button class="chip ${S.style === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div></div>`;
+  $("sheet").hidden = false; $("sx").onclick = () => { closeSheet(); after ? after() : (VIEW === "page" ? pageView(CUR.p) : null); }; $("sheet").onclick = e => { if (e.target === $("sheet")) $("sx").onclick(); };
+  $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); $("c1").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); $("c2").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); };
+  $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); };
+}
+
+/* MUSHAF */
+const FONTS = {};
+function fontFor(style, p){
+  const fam = `Q${style}_${p}`; if (FONTS[fam]) return FONTS[fam];
+  const dir = style === "v1" ? "v1" : style === "v2" ? "v2" : "v4/colrv1";
+  const f = new FontFace(fam, `url(https://verses.quran.foundation/fonts/quran/hafs/${dir}/woff2/p${p}.woff2)`);
+  FONTS[fam] = f.load().then(ff => { document.fonts.add(ff); return fam; }).catch(() => fam);
+  return FONTS[fam];
+}
+let BSM = null;
+async function bsmWords(){ if (!BSM) { const d = await pageData(1); BSM = d.w.filter(w => w[3] === "1:1" && !w[4]); } return BSM; }
+async function pageView(p, hl){
+  p = Math.max(1, Math.min(604, p)); VIEW = "page"; CUR = {p};
+  const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
+  let M, d; try { M = await meta(); d = await pageData(p); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
+  const st = S.style, code = w => st === "v1" ? w[1] : w[2];
+  const first = d.w[0][3].split(":"), sn = +first[0], m = M.s[sn - 1];
+  const fpOf = w => w.length > 5 ? (st === "v1" ? w[5] : w[6]) : p;
+  const need = new Set(d.w.map(fpOf)); await Promise.all([...need].map(x => fontFor(st, x)));
+  fontFor(st, p + 1 <= 604 ? p + 1 : p); if (p > 1) fontFor(st, p - 1);
+  const lines = {}; d.w.forEach(w => (lines[w[0]] = lines[w[0]] || []).push(w));
+  const heads = {}; d.h.forEach(h => heads[h[0]] = h);
+  let bw = null; if (d.h.some(h => h[1] === "B")) { bw = await bsmWords(); await fontFor(st, 1); }
+  let body = "";
+  for (let L = 1; L <= d.mx; L++) {
+    if (lines[L]) body += `<div class="ln j" data-l="${L}">` + lines[L].map(w => `<span class="w" data-k="${w[3]}" style="font-family:'Q${st}_${fpOf(w)}'">${code(w)}</span>`).join("") + `</div>`;
+    else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph">سورة ${hm.ar}</div>`; }
+    else if (heads[L] && heads[L][1] === "B" && bw) body += `<div class="ln c" data-l="b">` + bw.map(w => `<span class="w" style="font-family:'Q${st}_1'">${code(w)}</span>`).join("") + `</div>`;
+    else body += `<div class="ln"></div>`;
+  }
+  const juzN = d.j;
+  app.innerHTML = `<div class="bar"><button class="ib" id="bk">‹</button><div class="t">${esc(m.s)} · ${T("jz")} ${juzN}</div><button class="ib" id="rd">📖</button><button class="ib" id="stb">⚙️</button></div>
+   <div class="pg ${st === "v4" ? "paper" : ""}" id="pg" style="color:var(--text)">${body}</div>
+   <div class="pinfo"><span>${esc(m.ar)}</span><span>${T("page")} ${p} / 604</span></div>
+   <div class="pn"><button id="nx">‹ ${esc(T("next"))}</button><input id="pj" type="number" min="1" max="604" value="${p}"><button id="pv">${esc(T("prev"))} ›</button></div>
+   <div class="sub" style="text-align:center">${esc(({v1:T("st1"),v2:T("st2"),v4:T("st4")})[st])}</div>`;
+  $("bk").onclick = () => go(""); $("stb").onclick = () => settings(() => pageView(p)); 
+  $("rd").onclick = () => { const k = (d.w[0][3]).split(":"); go(`s/${k[0]}/${k[1]}`); };
+  $("nx").onclick = () => p < 604 && go(`p/${p + 1}`); $("pv").onclick = () => p > 1 && go(`p/${p - 1}`);
+  $("pj").onchange = () => { const v = Math.max(1, Math.min(604, +$("pj").value || p)); go(`p/${v}`); };
+  fitPage();
+  document.querySelectorAll("#pg .w[data-k]").forEach(el => el.onclick = () => { const k = el.dataset.k.split(":"); markVerse(el.dataset.k); verseSheet(+k[0], +k[1], "p"); });
+  if (hl) markVerse(hl);
+  S.last = Object.assign({}, S.last && S.last.s ? S.last : {}, {mode: "p", p, s: sn, a: +first[1]}); save();
+  window.scrollTo(0, 0);
+  let tx0 = null; const pg = $("pg");
+  pg.addEventListener("touchstart", e => { tx0 = e.touches[0].clientX; }, {passive: true});
+  pg.addEventListener("touchend", e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 70) { if (dx < 0) p < 604 && go(`p/${p + 1}`); else p > 1 && go(`p/${p - 1}`); } });
+}
+function markVerse(k){ document.querySelectorAll("#pg .w.hl").forEach(e => e.classList.remove("hl")); document.querySelectorAll(`#pg .w[data-k="${k}"]`).forEach(e => e.classList.add("hl")); }
+function fitPage(){
+  const pg = $("pg"); if (!pg) return; const W = pg.clientWidth - 16; let size = 24;
+  pg.querySelectorAll(".ln").forEach(l => l.style.fontSize = size + "px");
+  const nat = l => { let t = 0; l.querySelectorAll(".w").forEach(w => t += w.getBoundingClientRect().width); return t + Math.max(0, l.children.length - 1) * size * .22; };
+  const lines = [...pg.querySelectorAll(".ln")].filter(l => l.children.length);
+  let mx = Math.max(...lines.map(nat), 1);
+  size = Math.max(14, Math.min(44, size * W / mx));
+  pg.querySelectorAll(".ln").forEach(l => l.style.fontSize = size + "px");
+  pg.querySelectorAll(".ph").forEach(h => h.style.fontSize = size * 1.1 + "px");
+  lines.forEach(l => { const n2 = nat(l); l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
+}
+window.addEventListener("resize", () => { if (VIEW === "page") fitPage(); });
+route();
+</script></body></html>
