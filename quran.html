@@ -82,7 +82,7 @@ h1{font-size:24px;margin:6px 0 2px}
 .pg.flow{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;row-gap:.2em}.pg.flow .ln{display:contents}.pg.flow .ln.c[data-l=b]{display:flex;width:100%;justify-content:center}.pg.flow .ph{width:100%}.pg.flow .w{margin:0 .13em;line-height:1.9}.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
 .w{cursor:pointer;border-radius:4px}
 .w.hl{background:var(--gold-soft);outline:1px solid var(--gold)}
-.pg.inv .w{filter:invert(1) hue-rotate(180deg)}.ph{margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
+.pg.inv .w{filter:invert(1) hue-rotate(180deg)}.ph{max-width:100%;box-sizing:border-box;margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
 .pinfo{display:flex;justify-content:space-between;color:var(--hint);font-size:13px;padding:0 4px}
 .pn{display:flex;gap:8px;align-items:center;margin:10px 0}
 .pn button{flex:1;padding:12px;border-radius:14px;background:var(--card);font-weight:700}
@@ -403,7 +403,7 @@ async function pageView(p, hl){
   let body = "";
   for (let L = 1; L <= d.mx; L++) {
     if (lines[L]) body += `<div class="ln j" data-l="${L}">` + lines[L].map(w => `<span class="w" data-k="${w[3]}" style="font-family:'Q${st}_${fpOf(w)}'">${code(w)}</span>`).join("") + `</div>`;
-    else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph">سورة ${hm.ar}</div>`; }
+    else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph"><span>سورة ${hm.ar}</span></div>`; }
     else if (heads[L] && heads[L][1] === "B" && bw) body += `<div class="ln c" data-l="b">` + bw.map(w => `<span class="w" style="font-family:'Q${st}_1'">${code(w)}</span>`).join("") + `</div>`;
     else body += `<div class="ln"></div>`;
   }
@@ -438,7 +438,8 @@ function fitPage(){
   size = Math.max(14, Math.min(44, size * W / mx)) * sc;
   pg.classList.toggle("flow", flow); pg.style.direction = "rtl";
   pg.querySelectorAll(".ln").forEach(l => { l.style.fontSize = size + "px"; l.style.minWidth = ""; });
-  pg.querySelectorAll(".ph").forEach(h => h.style.fontSize = size * 1.1 + "px");
+  pg.querySelectorAll(".ph").forEach(h => { let f = Math.min(size * 1.1, 34); h.style.fontSize = f + "px"; h.style.whiteSpace = "nowrap"; h.style.overflow = "hidden";
+    let g = 0; const sp = h.firstElementChild || h; while (sp.offsetWidth > h.clientWidth - 28 && f > 12 && g++ < 40) { f -= 1.5; h.style.fontSize = f + "px"; } });
   if (!flow) lines.forEach(l => { const n2 = nat(l); l.className = "ln " + ((l.dataset.l === "b" || n2 < W * .8) ? "c" : "j"); });
 }
 window.addEventListener("resize", () => { if (VIEW === "page") fitPage(); });
