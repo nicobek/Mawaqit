@@ -391,7 +391,7 @@ function auToggle(){
   else if (AU.state === "pause") { AU.a.play(); AU.state = "play"; auUi(); auTick(); }
   else { const s = auStart(); if (s) auPlay(s[0], s[1], "surah"); }
 }
-function auStart(){ if (VIEW === "page" && CUR.pgFirst) { const k = CUR.pgFirst.split(":"); return [+k[0], +k[1]]; } if (VIEW === "read") return [CUR.s, CUR.a || 1]; return null; }
+function auStart(){ if (VIEW === "page" && CUR.pgFirst) return [+CUR.pgFirst.split(":")[0], 1]; if (VIEW === "read") return [CUR.s, 1]; return null; }
 function auStep(dir){
   if (AU.state === "idle") return;
   const i = AU.list.indexOf(AU.cur), v = AU.list[i + dir]; if (!v) return;
