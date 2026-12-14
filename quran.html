@@ -32,6 +32,7 @@ html[data-qt="night"]{--bg:#070d1a;--card:rgba(21,31,51,.82);--page:rgba(10,18,3
 .ply button{min-width:40px;height:40px;border-radius:12px;background:var(--bg);font-size:16px;color:var(--text)}.ply button.big{min-width:54px;background:var(--gold);color:var(--on-gold);font-size:20px}
 .ply button.on{background:var(--gold-soft);outline:2px solid var(--gold)}.ply .plt{flex:1;text-align:center;font-weight:700;font-size:14px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wrap{padding-bottom:calc(86px + var(--safe-bottom))!important}
+.pg.inv .w.hl,.pg.inv .w.av,.ar.q.inv .w.av{background:rgba(118,81,0,.42);box-shadow:0 0 0 .14em rgba(118,81,0,.42)}.pg.inv .w.aw,.ar.q.inv .w.aw{background:rgba(118,81,0,.9)!important;box-shadow:0 0 0 .14em rgba(118,81,0,.9)}
 .w.aw{background:rgba(212,175,55,.5)!important;border-radius:6px;box-shadow:0 0 0 .14em rgba(212,175,55,.5)}
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.acts4 button{padding:13px 8px;border-radius:14px;background:var(--bg);font-size:15px;font-weight:600;color:var(--text)}
 .acts4 button.pri{background:var(--gold);color:var(--on-gold)}.acts2{display:flex;gap:8px}.acts2 button{flex:1;padding:9px 4px;border-radius:12px;background:var(--bg);color:var(--hint);font-size:13px}
@@ -345,7 +346,7 @@ function onScrollSave(){ clearTimeout(sst); sst = setTimeout(() => {
   CUR.a = cur; }, 250); }
 
 /* AUDIO: reciter, word highlight */
-const RECS = [[7,"Mishari al-Afasy"],[2,"Abdul Basit — Murattal"],[1,"Abdul Basit — Mujawwad"],[3,"As-Sudais"],[10,"Ash-Shuraym"],[6,"Al-Husary"],[12,"Al-Husary — Muallim"],[9,"Al-Minshawi — Murattal"],[8,"Al-Minshawi — Mujawwad"],[4,"Abu Bakr ash-Shatri"],[5,"Hani ar-Rifai"]];
+const RECS = [[7,"Mishari al-Afasy"],[12,"Al-Husary — Muallim"],[2,"Abdul Basit — Murattal"],[1,"Abdul Basit — Mujawwad"],[3,"As-Sudais"],[10,"Ash-Shuraym"],[6,"Al-Husary"],[9,"Al-Minshawi — Murattal"],[8,"Al-Minshawi — Mujawwad"],[4,"Abu Bakr ash-Shatri"],[5,"Hani ar-Rifai"]];
 const AU = {a: new Audio(), cache: {}, ch: 0, key: "", mode: "", list: [], cur: null, raf: 0, state: "idle", lastWi: 0, token: 0};
 AU.a.preload = "auto";
 const SPEEDS = [1, 1.25, 1.5, 0.75];
@@ -428,7 +429,7 @@ function plyBind(){
   $("pl1").onclick = () => { haptic(); auToggle(); }; $("pl0").onclick = () => auStep(-1); $("pl2").onclick = () => auStep(1);
   $("pls").onclick = () => { const i = SPEEDS.indexOf(S.sp || 1); S.sp = SPEEDS[(i + 1) % SPEEDS.length]; AU.a.playbackRate = S.sp; save(); auUi(); };
   $("plr").onclick = () => { S.rep = !S.rep; save(); toast(T(S.rep ? "rep_on" : "rep_off")); auUi(); };
-  $("plg").onclick = () => settings("snd");
+  $("plg").onclick = soundSheet;
   auUi(); if (AU.state !== "idle") auPaint(AU.lastWi);
 }
 
@@ -454,6 +455,20 @@ async function verseSheet(n, a, from){
   };
   $("a1").onclick = () => { S.last = {s: n, a, p: D.pg[i], mode: from === "p" ? "p" : "v"}; save(); toast(T("marked")); document.querySelectorAll(".vs.mark").forEach(e => e.classList.remove("mark")); const e = $("v" + a); if (e) e.classList.add("mark"); closeSheet(); };
   $("a3").onclick = () => { closeSheet(); if (from === "p") go(`s/${n}/${a}`); else go(`p/${D.pg[i]}/${n}:${a}`); };
+}
+function sndHtml(){ return `<b>🔊 ${esc(T("snd"))}</b>
+   <label>${esc(T("rc"))}</label><div class="rcs" id="c4">${RECS.map(([k,v]) => `<button data-v="${k}" class="${S.rc === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
+   <label>${esc(T("spd"))}</label><div class="rcs" id="c5">${[0.75,1,1.25,1.5].map(v => `<button data-v="${v}" class="${(S.sp||1) === v ? "on" : ""}">${v}×</button>`).join("")}</div>
+   <div class="toggle"><span>🔁 ${esc(T("rep"))}</span><div class="sw ${S.rep ? "on" : ""}" id="rpt"></div></div>`; }
+function sndBind(){
+  const mk = (id, el) => $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === el));
+  $("c4").querySelectorAll("button").forEach(b => b.onclick = () => { S.rc = +b.dataset.v; save(); mk("c4", b); haptic(); if (AU.state !== "idle" && AU.cur) auPlay(AU.ch, AU.cur.a, AU.mode); });
+  $("c5").querySelectorAll("button").forEach(b => b.onclick = () => { S.sp = +b.dataset.v; AU.a.playbackRate = S.sp; save(); mk("c5", b); auUi(); });
+  $("rpt").onclick = () => { S.rep = !S.rep; save(); $("rpt").classList.toggle("on", S.rep); auUi(); };
+}
+function soundSheet(){
+  $("sbox").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span></span><button class="ib" id="sx">✕</button></div><div class="set">${sndHtml()}</div>`;
+  $("sheet").classList.add("sv"); $("sheet").hidden = false; $("sx").onclick = closeSheet; $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(); }; sndBind();
 }
 let SHBG = 0;
 async function sharePic(n, a){
@@ -481,10 +496,7 @@ function settings(after){
    <label>${esc(T("fs"))}: <span id="fsv">${S.fs}</span></label><input type="range" id="fs" min="20" max="48" value="${S.fs}">
    <label>${esc(T("tran"))}</label><div class="chips" id="c1">${trs.map(([k,v]) => `<button class="chip ${S.tr === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div>
    <div class="toggle"><span>${esc(T("trl"))}</span><div class="sw ${S.trl ? "on" : ""}" id="trl"></div></div>
-   <div id="snd" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><b>🔊 ${esc(T("snd"))}</b>
-   <label>${esc(T("rc"))}</label><div class="rcs" id="c4">${RECS.map(([k,v]) => `<button data-v="${k}" class="${S.rc === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
-   <label>${esc(T("spd"))}</label><div class="rcs" id="c5">${[0.75,1,1.25,1.5].map(v => `<button data-v="${v}" class="${(S.sp||1) === v ? "on" : ""}">${v}×</button>`).join("")}</div>
-   <div class="toggle"><span>🔁 ${esc(T("rep"))}</span><div class="sw ${S.rep ? "on" : ""}" id="rpt"></div></div></div></div>`;
+   <div id="snd" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">${sndHtml()}</div></div>`;
   $("sheet").classList.add("sv"); $("sheet").hidden = false;
   $("sx").onclick = () => { closeSheet(); if (typeof after === "function") after(); };
   $("sheet").onclick = e => { if (e.target === $("sheet")) $("sx").onclick(); };
@@ -492,10 +504,7 @@ function settings(after){
   $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); mark("c1", b); refreshView(); });
   $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); mark("c2", b); haptic(); refreshView(); });
   $("c3").querySelectorAll("button").forEach(b => b.onclick = () => { S.th = b.dataset.v; save(); applyQT(); mark("c3", b); haptic(); previews(); refreshView(); });
-  $("c4").querySelectorAll("button").forEach(b => b.onclick = () => { S.rc = +b.dataset.v; save(); mark("c4", b); haptic(); if (AU.state !== "idle" && AU.cur) auPlay(AU.ch, AU.cur.a, AU.mode); });
-  $("c5").querySelectorAll("button").forEach(b => b.onclick = () => { S.sp = +b.dataset.v; AU.a.playbackRate = S.sp; save(); mark("c5", b); auUi(); });
-  $("rpt").onclick = () => { S.rep = !S.rep; save(); $("rpt").classList.toggle("on", S.rep); auUi(); };
-  if (after === "snd") setTimeout(() => $("snd").scrollIntoView(), 50);
+  sndBind();
   $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); refreshView(); };
   $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); if (VIEW === "page") fitPage(); else if (VIEW === "read") document.querySelectorAll(".vs .ar").forEach(e => e.style.fontSize = S.fs + "px"); };
   previews();
