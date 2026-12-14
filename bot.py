@@ -7202,6 +7202,9 @@ async def cleanup_job(context: ContextTypes.DEFAULT_TYPE):
 
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_EXTRA = [k for k in re.split(r"[\s,;]+", os.getenv("GEMINI_API_KEYS", "")) if k]  # more keys: used when one fails or runs out
+SMART_KEY = os.getenv("SMARTAPI_KEY", "").strip()  # last resort: Claude through the SmartAPI reseller
+SMART_BASE = os.getenv("SMARTAPI_BASE", "https://api.smartapi.pro").rstrip("/")
+SMART_MODEL = os.getenv("SMARTAPI_MODEL", "claude-haiku-5-5")
 KEY_COOL = {}  # key -> time until which it is skipped (rejected or out of quota)
 
 
@@ -7307,7 +7310,7 @@ async def save_ai_cfg(**changes):
 
 def ai_allowed_now(uid):
     c = AI["cfg"]
-    if not (AI["key"] or any(AI["pkeys"].values())) or not c["enabled"] or uid in c["banned"]:
+    if not (AI["key"] or SMART_KEY or any(AI["pkeys"].values())) or not c["enabled"] or uid in c["banned"]:
         return False
     if is_admin(uid) or c["access"] == "all":
         return True
@@ -7442,6 +7445,10 @@ async def ai_answer(u, question, cheap=False, keep=True):
             if text:
                 remember(text)
             return text, model, err
+    text, model = await smart_answer(system, msgs, c)
+    if text:
+        remember(text)
+        return text, model, None
     await bump("ai_errors")
     return None, None, "ai_err"
 
@@ -7521,6 +7528,27 @@ async def backup_answer(p, msgs, c):
         log.exception("%s failed", p)
         AI["cool"]["p:" + p] = _time.time() + 120
         return None, None
+
+
+async def smart_answer(system, msgs, c):
+    """Claude via SmartAPI (Anthropic-style API): used only when Gemini and the free backups did not answer."""
+    if not SMART_KEY or AI["cool"].get("p:smart", 0) > _time.time():
+        return None, None
+    chat = [{"role": m["role"], "content": m["content"]} for m in msgs if m["role"] in ("user", "assistant")]
+    try:
+        r = await HTTP.post(f"{SMART_BASE}/v1/messages", timeout=60,
+                            headers={"x-api-key": SMART_KEY, "anthropic-version": "2023-06-01"},
+                            json={"model": SMART_MODEL, "max_tokens": 8192 if c["length"] == "long" else 2048,
+                                  "system": system, "messages": chat})
+        r.raise_for_status()
+        text = "".join(p.get("text", "") for p in r.json().get("content", []) if p.get("type") == "text").strip()
+        if text:
+            await bump("ai_smart_" + gemini_day())
+            return text, "claude:" + SMART_MODEL
+    except Exception:  # noqa: BLE001
+        log.exception("smartapi failed")
+        AI["cool"]["p:smart"] = _time.time() + 120
+    return None, None
 
 
 async def gemini_answer(system, contents, cheap, c):
