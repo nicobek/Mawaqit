@@ -9601,9 +9601,9 @@ async def post_init(app: Application):
     await load_ai()
     await load_bot_cfg()
     await load_ayah_pool()
-    if await kv_get("share_ver") != "2":  # new share cards (with Quran): forget the old cached Telegram file ids
+    if await kv_get("share_ver") != "3":  # new share cards (with Quran): forget the old cached Telegram file ids
         await POOL.execute("DELETE FROM kv WHERE key LIKE 'share_card\\_%' OR key LIKE 'share_photo\\_%'")
-        await kv_set("share_ver", "2")
+        await kv_set("share_ver", "3")
     await POOL.execute("UPDATE broadcasts SET status = 'failed', finished_at = now() WHERE status IN ('running', 'queued')")
     if AI["key"]:  # check the key and pick the models in the background
         asyncio.get_running_loop().create_task(ai_models())
