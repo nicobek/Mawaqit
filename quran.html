@@ -369,8 +369,8 @@ async function auPlay(ch, a, mode){
   const v = d.list.find(x => x.a === a) || d.list[0]; if (!v) { toast(T("aerr")); return; }
   AU.ch = ch; AU.mode = mode; AU.list = d.list; AU.cur = v; AU.state = "load"; auUi();
   const start = () => { if (tk !== AU.token) return; try { AU.a.currentTime = v.from / 1000; } catch (e) {} AU.a.play().then(() => { AU.state = "play"; auUi(); auTick(); }).catch(e => { AU.state = "pause"; auUi(); toast(T("aerr") + " (" + (e && e.name || "play") + ")"); }); };
-  AU.a.src = d.url; AU.a.load(); AU.a.playbackRate = S.sp || 1;
-  AU.a.onerror = () => { if (tk === AU.token) { AU.state = "idle"; auUi(); toast(T("aerr") + " (mp3)"); } };
+  AU.a.src = `/api/qmp3/${S.rc}/${ch}`; AU.a.load(); AU.a.playbackRate = S.sp || 1;
+  AU.a.onerror = () => { if (tk === AU.token && AU.a.src.indexOf("/api/qmp3") > -1 && !AU.fb) { AU.fb = 1; AU.a.src = d.url; AU.a.load(); return; } if (tk === AU.token) { AU.fb = 0; AU.state = "idle"; auUi(); toast(T("aerr") + " (mp3)"); } };
   if (AU.a.readyState >= 1) start(); else AU.a.addEventListener("loadedmetadata", start, {once: true});
   auVerse(true);
 }

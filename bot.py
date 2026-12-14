@@ -4669,6 +4669,42 @@ async def api_qaudio(request):
     return web.Response(body=data, content_type="application/json", headers={"Cache-Control": "public, max-age=86400"})
 
 
+async def api_qmp3(request):
+    rc, ch = request.match_info["rc"], request.match_info["ch"]
+    if not (rc.isdigit() and ch.isdigit() and 1 <= int(ch) <= 114 and int(rc) <= 30):
+        return web.Response(status=400)
+    k = rc + ":" + ch
+    try:
+        if k not in QAUD_CACHE:
+            async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+                r = await c.get(f"https://api.quran.com/api/v4/chapter_recitations/{rc}/{ch}", params={"segments": "true"})
+            if r.status_code != 200:
+                return web.Response(status=502)
+            QAUD_CACHE[k] = r.content
+        url = json.loads(QAUD_CACHE[k])["audio_file"]["audio_url"]
+        if not url.startswith("https://download.quranicaudio.com/"):
+            return web.Response(status=400)
+        hdr = {}
+        if request.headers.get("Range"):
+            hdr["Range"] = request.headers["Range"]
+        async with httpx.AsyncClient(timeout=httpx.Timeout(30, read=60), follow_redirects=True) as c:
+            async with c.stream("GET", url, headers=hdr) as up:
+                h = {"Content-Type": "audio/mpeg", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"}
+                for n in ("Content-Length", "Content-Range"):
+                    if up.headers.get(n):
+                        h[n] = up.headers[n]
+                resp = web.StreamResponse(status=up.status_code, headers=h)
+                await resp.prepare(request)
+                try:
+                    async for chunk in up.aiter_bytes(65536):
+                        await resp.write(chunk)
+                except (ConnectionResetError, asyncio.CancelledError):
+                    pass
+                return resp
+    except Exception:
+        return web.Response(status=502)
+
+
 async def page_health(request):
     return web.Response(text="ok")
 
@@ -4701,7 +4737,7 @@ async def start_web(application=None):
                     web.post("/api/invoice", api_invoice), web.post("/api/donate/sent", api_donate_sent),
                     web.get("/api/admin/ai", api_admin_ai), web.post("/api/admin/ai", api_admin_ai),
                     web.post("/api/admin/hide", api_admin_hide),
-                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
+                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
