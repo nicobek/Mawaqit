@@ -4705,6 +4705,26 @@ async def api_qmp3(request):
         return web.Response(status=502)
 
 
+async def api_qev(request):
+    ch, a = request.match_info["ch"], request.match_info["a"]
+    if not (ch.isdigit() and a.isdigit() and 1 <= int(ch) <= 114 and 1 <= int(a) <= 286):
+        return web.Response(status=400)
+    k = f"ev:{ch}:{a}"
+    data = QAUD_CACHE.get(k)
+    if data is None:
+        try:
+            async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
+                r = await c.get(f"https://everyayah.com/data/Maher_AlMuaiqly_64kbps/{int(ch):03d}{int(a):03d}.mp3")
+            if r.status_code != 200:
+                return web.Response(status=502)
+            data = r.content
+            if len(QAUD_CACHE) < 3000:
+                QAUD_CACHE[k] = data
+        except Exception:
+            return web.Response(status=502)
+    return web.Response(body=data, content_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
 async def page_health(request):
     return web.Response(text="ok")
 
@@ -4737,7 +4757,7 @@ async def start_web(application=None):
                     web.post("/api/invoice", api_invoice), web.post("/api/donate/sent", api_donate_sent),
                     web.get("/api/admin/ai", api_admin_ai), web.post("/api/admin/ai", api_admin_ai),
                     web.post("/api/admin/hide", api_admin_hide),
-                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
+                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/api/qev/{ch}/{a}", api_qev), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
