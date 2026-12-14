@@ -37,7 +37,7 @@ html[data-qt="night"]{--bg:#070d1a;--card:rgba(21,31,51,.82);--page:rgba(10,18,3
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.acts4 button{padding:13px 8px;border-radius:14px;background:var(--bg);font-size:15px;font-weight:600;color:var(--text)}
 .acts4 button.pri{background:var(--gold);color:var(--on-gold)}.acts2{display:flex;gap:8px}.acts2 button{flex:1;padding:9px 4px;border-radius:12px;background:var(--bg);color:var(--hint);font-size:13px}
 .shp{width:100%;border-radius:14px;margin:8px 0;display:block;background:var(--bg);min-height:80px}
-.rcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rcs button{padding:8px 12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--text);border:2px solid transparent}.rcs button.on{border-color:var(--gold);font-weight:700}
+.rcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rcs button{padding:8px 12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--text);border:2px solid transparent}.rcs button.rcb{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border-radius:16px;text-align:start;font-size:15px}.rcb small{display:block;font-size:13px;color:var(--hint);font-weight:400;margin-top:2px}.rcb img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold)}.rcs:has(.rcb){flex-direction:column}.rcs button.on{border-color:var(--gold);font-weight:700}
 .sty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
 .sty button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
 .sty button.on{border-color:var(--gold)}
@@ -346,7 +346,8 @@ function onScrollSave(){ clearTimeout(sst); sst = setTimeout(() => {
   CUR.a = cur; }, 250); }
 
 /* AUDIO: reciter, word highlight */
-const RECS = [[7,"Mishari al-Afasy"],["ev1","Maher al-Muaiqly"],[12,"Al-Husary — Muallim"],[2,"Abdul Basit — Murattal"],[1,"Abdul Basit — Mujawwad"],[3,"As-Sudais"],[10,"Ash-Shuraym"],[6,"Al-Husary"],[9,"Al-Minshawi — Murattal"],[8,"Al-Minshawi — Mujawwad"],[4,"Abu Bakr ash-Shatri"],[5,"Hani ar-Rifai"]];
+const RAR = {"afasy": "مشاري العفاسي", "maher": "ماهر المعيقلي", "husary": "محمود خليل الحصري", "basit": "عبد الباسط عبد الصمد", "sudais": "عبد الرحمن السديس", "shuraym": "سعود الشريم", "minshawi": "محمد صديق المنشاوي"};
+const RECS = [[7,"Mishari al-Afasy","afasy"],["ev1","Maher al-Muaiqly","maher"],[12,"Al-Husary — Muallim","husary"],[6,"Al-Husary","husary"],[2,"Abdul Basit — Murattal","basit"],[1,"Abdul Basit — Mujawwad","basit"],[3,"As-Sudais","sudais"],[10,"Ash-Shuraym","shuraym"],[9,"Al-Minshawi — Murattal","minshawi"],[8,"Al-Minshawi — Mujawwad","minshawi"]];
 const AU = {a: new Audio(), cache: {}, ch: 0, key: "", mode: "", list: [], cur: null, raf: 0, state: "idle", lastWi: 0, token: 0};
 AU.a.preload = "auto";
 const SPEEDS = [1, 1.25, 1.5, 0.75];
@@ -472,7 +473,7 @@ async function verseSheet(n, a, from){
   $("a3").onclick = () => { closeSheet(); if (from === "p") go(`s/${n}/${a}`); else go(`p/${D.pg[i]}/${n}:${a}`); };
 }
 function sndHtml(){ return `<b>🔊 ${esc(T("snd"))}</b>
-   <label>${esc(T("rc"))}</label><div class="rcs" id="c4">${RECS.map(([k,v]) => `<button data-v="${k}" class="${S.rc === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
+   <label>${esc(T("rc"))}</label><div class="rcs" id="c4">${RECS.map(([k,v,ph]) => `<button data-v="${k}" class="rcb ${S.rc === k ? "on" : ""}"><img src="/quran/rec/${ph}.jpg" alt="" loading="lazy"><span>${esc(v)}<small dir="rtl">${RAR[ph]}</small></span></button>`).join("")}</div>
    <label>${esc(T("spd"))}</label><div class="rcs" id="c5">${[0.75,1,1.25,1.5].map(v => `<button data-v="${v}" class="${(S.sp||1) === v ? "on" : ""}">${v}×</button>`).join("")}</div>
    <div class="toggle"><span>🔁 ${esc(T("rep"))}</span><div class="sw ${S.rep ? "on" : ""}" id="rpt"></div></div>`; }
 function sndBind(){

@@ -4541,6 +4541,16 @@ async def page_quran(request):
     return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
+async def page_qrec(request):
+    name = request.match_info["name"]
+    if not re.match(r"^[a-z]{3,12}\.jpg$", name):
+        raise web.HTTPNotFound()
+    path = QURAN_DIR / "rec" / name
+    if not path.exists():
+        raise web.HTTPNotFound()
+    return web.Response(body=path.read_bytes(), content_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
+
+
 async def page_quran_data(request):
     """JSON files of the Quran (surahs, mushaf pages, meta), gzip-compressed and cached."""
     kind, name = request.match_info.get("kind", ""), request.match_info.get("name", "meta.json")
@@ -4757,7 +4767,7 @@ async def start_web(application=None):
                     web.post("/api/invoice", api_invoice), web.post("/api/donate/sent", api_donate_sent),
                     web.get("/api/admin/ai", api_admin_ai), web.post("/api/admin/ai", api_admin_ai),
                     web.post("/api/admin/hide", api_admin_hide),
-                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/api/qev/{ch}/{a}", api_qev), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
+                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/rec/{name}", page_qrec), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/api/qev/{ch}/{a}", api_qev), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
