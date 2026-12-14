@@ -7201,6 +7201,19 @@ async def cleanup_job(context: ContextTypes.DEFAULT_TYPE):
 # and for everyone per day; questions bought for Telegram Stars go first in the queue.
 
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_EXTRA = [k for k in re.split(r"[\s,;]+", os.getenv("GEMINI_API_KEYS", "")) if k]  # more keys: used when one fails or runs out
+KEY_COOL = {}  # key -> time until which it is skipped (rejected or out of quota)
+
+
+def gem_keys():
+    """All Gemini keys, working ones first (the admin-set key leads)."""
+    allk = []
+    for k in [AI["key"], GEMINI_KEY, *GEMINI_EXTRA]:
+        if k and k not in allk:
+            allk.append(k)
+    now = _time.time()
+    return [k for k in allk if KEY_COOL.get(k, 0) < now] + [k for k in allk if KEY_COOL.get(k, 0) >= now]
+
 GEMINI_PREFER = ("gemini-3-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash",
                  "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite")
 AI_CFG_DEFAULT = {"enabled": True, "access": "admins", "selected": [], "banned": [], "daily_free": 20,
@@ -7272,7 +7285,7 @@ async def load_ai():
     if not cfg and await kv_get("ai_public") == "1":  # the earlier on/off switch
         cfg["access"] = "all"
     AI["cfg"] = {**AI_CFG_DEFAULT, **cfg}
-    AI["key"] = (await kv_get("gemini_key", "") or "").strip() or GEMINI_KEY
+    AI["key"] = (await kv_get("gemini_key", "") or "").strip() or GEMINI_KEY or (GEMINI_EXTRA[0] if GEMINI_EXTRA else "")
     AI["cfg"]["prov"] = {**AI_CFG_DEFAULT["prov"], **(AI["cfg"].get("prov") or {})}
     try:
         saved = json.loads(await kv_get("ai_pkeys", "{}") or "{}")
@@ -7354,8 +7367,14 @@ async def ai_models():
     if AI["models"]:
         return AI["models"]
     try:
-        r = await HTTP.get("https://generativelanguage.googleapis.com/v1beta/models", params={"pageSize": 200},
-                           headers={"x-goog-api-key": AI["key"]}, timeout=15)
+        r = None
+        for gk in gem_keys():
+            r = await HTTP.get("https://generativelanguage.googleapis.com/v1beta/models", params={"pageSize": 200},
+                               headers={"x-goog-api-key": gk}, timeout=15)
+            if r.status_code in (400, 401, 403):
+                KEY_COOL[gk] = _time.time() + 6 * 3600
+                continue
+            break
         r.raise_for_status()
         have = [m["name"].split("/")[-1] for m in r.json().get("models", [])
                 if "generateContent" in (m.get("supportedGenerationMethods") or [])]
@@ -7510,30 +7529,39 @@ async def gemini_answer(system, contents, cheap, c):
             "generationConfig": {"temperature": 0.4, "maxOutputTokens": 8192 if c["length"] == "long" else 4096}}
     models = ai_order(await ai_models(), cheap)
     ready = [m for m in models if AI["cool"].get(m, 0) < _time.time()] or models
-    for model in ready:
-        try:
-            r = await HTTP.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                                json=body, headers={"x-goog-api-key": AI["key"]}, timeout=60)
-            if r.status_code in (404, 429, 500, 503):
-                log.warning("gemini %s: HTTP %s %s", model, r.status_code, r.text[:200])
-                if r.status_code == 429:
-                    await bump("ai_quota")
-                # out of free quota → rest this model for 10 min; unknown model → for a day
-                AI["cool"][model] = _time.time() + (86400 if r.status_code == 404 else 600)
+    for gk in gem_keys():
+        ktag = gk[-6:]
+        for model in ready:
+            if AI["cool"].get(ktag + model, 0) > _time.time():
                 continue
-            r.raise_for_status()
-            j = r.json()
-            if (j.get("promptFeedback") or {}).get("blockReason"):
-                return None, model, "ai_blocked"
-            parts = ((j.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
-            text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
-            if not text:
-                log.warning("gemini %s: empty answer %s", model, str(j)[:300])
-                continue
-            await bump("ai_gem_" + gemini_day())
-            return text, model, None
-        except Exception:  # noqa: BLE001
-            log.exception("gemini %s failed", model)
+            try:
+                r = await HTTP.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                    json=body, headers={"x-goog-api-key": gk}, timeout=60)
+                if r.status_code in (400, 401, 403) and ("API key" in r.text or r.status_code != 400):
+                    log.warning("gemini key …%s rejected: HTTP %s", ktag, r.status_code)
+                    KEY_COOL[gk] = _time.time() + 6 * 3600
+                    break  # next key
+                if r.status_code in (404, 429, 500, 503):
+                    log.warning("gemini %s (key …%s): HTTP %s %s", model, ktag, r.status_code, r.text[:200])
+                    if r.status_code == 429:
+                        await bump("ai_quota")
+                        AI["cool"][ktag + model] = _time.time() + 600  # this key is out of quota for this model
+                    else:
+                        AI["cool"][model] = _time.time() + (86400 if r.status_code == 404 else 600)
+                    continue
+                r.raise_for_status()
+                j = r.json()
+                if (j.get("promptFeedback") or {}).get("blockReason"):
+                    return None, model, "ai_blocked"
+                parts = ((j.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+                if not text:
+                    log.warning("gemini %s: empty answer %s", model, str(j)[:300])
+                    continue
+                await bump("ai_gem_" + gemini_day())
+                return text, model, None
+            except Exception:  # noqa: BLE001
+                log.exception("gemini %s failed", model)
     return None, None, "ai_err"
 
 
