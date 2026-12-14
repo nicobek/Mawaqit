@@ -27,7 +27,16 @@ html[data-qt="sepia"]{--bg:#ecdfc3;--card:#f6ecd5;--page:#fbf5e6;--text:#2c2416;
 html[data-qt="black"]{--bg:#000;--card:#121212;--page:#000;--text:#e9e9e9;--hint:#8a8a8a;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(255,255,255,.12)}
 html[data-qt="night"]{--bg:#070d1a;--card:rgba(21,31,51,.82);--page:rgba(10,18,36,.5);--text:#eef2f8;--hint:#8b98ad;--gold:#d4af37;--gold-soft:rgba(212,175,55,.16);--on-gold:#1b1404;--line:rgba(127,140,160,.18)}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}html[data-qt="night"] #stars{display:block}.wrap,.bar{position:relative;z-index:1}.bar{position:sticky}
-.vs .ar.q{opacity:0;transition:opacity .2s;font-family:inherit;line-height:2.3}.vs .ar.q.fr{opacity:1}.vs .ar.q span{margin:0 .1em;display:inline-block}.vs .ar.q.inv span{filter:invert(1) hue-rotate(180deg)}
+.vs .ar.q{opacity:0;transition:opacity .2s;font-family:inherit;line-height:2.3}.vs .ar.q.fr{opacity:1}.vs .ar.q span{margin:0 .1em;display:inline-block}.vs .ar.q .w{cursor:pointer}.vs .ar.q.inv span{filter:invert(1) hue-rotate(180deg)}
+.ply{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + var(--safe-bottom));display:flex;align-items:center;gap:6px;box-shadow:0 -4px 18px rgba(0,0,0,.18)}
+.ply button{min-width:40px;height:40px;border-radius:12px;background:var(--bg);font-size:16px;color:var(--text)}.ply button.big{min-width:54px;background:var(--gold);color:var(--on-gold);font-size:20px}
+.ply button.on{background:var(--gold-soft);outline:2px solid var(--gold)}.ply .plt{flex:1;text-align:center;font-weight:700;font-size:14px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{padding-bottom:calc(86px + var(--safe-bottom))!important}
+.w.av{background:rgba(212,175,55,.16);border-radius:6px}.w.aw{background:rgba(212,175,55,.5)!important;border-radius:6px;box-shadow:0 0 0 2px rgba(212,175,55,.5)}
+.acts4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.acts4 button{padding:13px 8px;border-radius:14px;background:var(--bg);font-size:15px;font-weight:600;color:var(--text)}
+.acts4 button.pri{background:var(--gold);color:var(--on-gold)}.acts2{display:flex;gap:8px}.acts2 button{flex:1;padding:9px 4px;border-radius:12px;background:var(--bg);color:var(--hint);font-size:13px}
+.shp{width:100%;border-radius:14px;margin:8px 0;display:block;background:var(--bg);min-height:80px}
+.rcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rcs button{padding:8px 12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--text);border:2px solid transparent}.rcs button.on{border-color:var(--gold);font-weight:700}
 .sty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
 .sty button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
 .sty button.on{border-color:var(--gold)}
@@ -180,11 +189,11 @@ const X = {
   loading:"جارٍ التحميل…",err:"تعذّر التحميل. تحقق من الاتصال.",back:"رجوع",src:"النص: Tanzil · الترجمات: Quran.com · خطوط المصحف: مجمع الملك فهد عبر Quran.com",
   open_ayah:"فتح",tj_no:"التجويد الملوّن غير مدعوم على هذا الجهاز"}
 };
-Object.assign(X.en,{th:"Theme",th_app:"App",th_white:"White",th_sepia:"Sepia",th_black:"Black",th_night:"Night"});
-Object.assign(X.ru,{th:"Тема",th_app:"Как в приложении",th_white:"Белая",th_sepia:"Сепия",th_black:"Чёрная",th_night:"Ночная"});
-Object.assign(X.uz,{th:"Mavzu",th_app:"Ilovadagidek",th_white:"Oq",th_sepia:"Sepiya",th_black:"Qora",th_night:"Tungi"});
-Object.assign(X.tg,{th:"Мавзӯъ",th_app:"Мисли барнома",th_white:"Сафед",th_sepia:"Сепия",th_black:"Сиёҳ",th_night:"Шабона"});
-Object.assign(X.ar,{th:"المظهر",th_app:"مثل التطبيق",th_white:"أبيض",th_sepia:"بني فاتح",th_black:"أسود",th_night:"ليلي"});
+Object.assign(X.en,{aerr:"Could not load the audio",pl_idle:"Listen to the surah",rep_on:"Repeat verse: on",rep_off:"Repeat verse: off",rc:"Reciter",listen:"Listen",transl:"Translation",share:"Share",s_text:"As text",s_pic:"As picture",bgn:"Another background",send:"Send",sending:"Preparing…",no_tr:"No translation",s_done:"Opened share window",th:"Theme",th_app:"App",th_white:"White",th_sepia:"Sepia",th_black:"Black",th_night:"Night"});
+Object.assign(X.ru,{aerr:"Не удалось загрузить звук",pl_idle:"Слушать суру",rep_on:"Повтор аята: вкл",rep_off:"Повтор аята: выкл",rc:"Чтец",listen:"Слушать",transl:"Перевод",share:"Поделиться",s_text:"Текстом",s_pic:"Картинкой",bgn:"Другой фон",send:"Отправить",sending:"Готовлю…",no_tr:"Нет перевода",s_done:"Окно отправки открыто",th:"Тема",th_app:"Как в приложении",th_white:"Белая",th_sepia:"Сепия",th_black:"Чёрная",th_night:"Ночная"});
+Object.assign(X.uz,{aerr:"Audio yuklanmadi",pl_idle:"Surani tinglash",rep_on:"Oyatni takrorlash: yoqilgan",rep_off:"Oyatni takrorlash: o'chiq",rc:"Qori",listen:"Tinglash",transl:"Tarjima",share:"Ulashish",s_text:"Matn bilan",s_pic:"Rasm bilan",bgn:"Boshqa fon",send:"Yuborish",sending:"Tayyorlanmoqda…",no_tr:"Tarjima yo'q",s_done:"Ulashish oynasi ochildi",th:"Mavzu",th_app:"Ilovadagidek",th_white:"Oq",th_sepia:"Sepiya",th_black:"Qora",th_night:"Tungi"});
+Object.assign(X.tg,{aerr:"Садо бор нашуд",pl_idle:"Гӯш кардани сура",rep_on:"Такрори оят: фаъол",rep_off:"Такрори оят: ғайрифаъол",rc:"Қорӣ",listen:"Гӯш кардан",transl:"Тарҷума",share:"Мубодила",s_text:"Матн",s_pic:"Акс",bgn:"Фони дигар",send:"Фиристодан",sending:"Тайёр мешавад…",no_tr:"Тарҷума нест",s_done:"Тирезаи мубодила кушода шуд",th:"Мавзӯъ",th_app:"Мисли барнома",th_white:"Сафед",th_sepia:"Сепия",th_black:"Сиёҳ",th_night:"Шабона"});
+Object.assign(X.ar,{aerr:"تعذر تحميل الصوت",pl_idle:"استماع إلى السورة",rep_on:"تكرار الآية: مفعّل",rep_off:"تكرار الآية: معطّل",rc:"القارئ",listen:"استماع",transl:"الترجمة",share:"مشاركة",s_text:"كنص",s_pic:"كصورة",bgn:"خلفية أخرى",send:"إرسال",sending:"جارٍ التحضير…",no_tr:"لا توجد ترجمة",s_done:"فُتحت نافذة المشاركة",th:"المظهر",th_app:"مثل التطبيق",th_white:"أبيض",th_sepia:"بني فاتح",th_black:"أسود",th_night:"ليلي"});
 X.uzc = X.uz;
 const T = k => { const v = (X[LANG] || X.en)[k]; return LANG === "uzc" ? toCyr(v) : (v ?? X.en[k] ?? k); };
 const AD = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -200,7 +209,7 @@ try { tg.CloudStorage.getItem("app_theme", (e, v) => { if (!e && v) applyTheme(v
 /* state */
 const DEF_TR = {ru:"ru", uz:"uz", uzc:"uz", tg:"tg", en:"en", ar:"en"}[LANG];
 const COLR = (() => { try { return CSS.supports("font-tech(color-COLRv1)") || /Chrome\/(1[1-9]\d|[2-9]\d\d)/.test(navigator.userAgent) } catch (e) { return false } })();
-let S = {tr: "off", trl: false, fs: 28, style: COLR ? "v4" : "v1", th: "app", ver: 2, last: null};
+let S = {tr: "off", trl: false, fs: 28, style: COLR ? "v4" : "v1", th: "app", rc: 7, sp: 1, rep: false, ver: 2, last: null};
 S.ver = 0; try { Object.assign(S, JSON.parse(localStorage.getItem("quran_s") || "{}")); } catch (e) {}
 if (S.ver < 2) { S.style = COLR ? "v4" : "v1"; S.tr = "off"; S.ver = 2; }
 if (S.style === "v4" && !COLR) S.style = "v1";
@@ -260,7 +269,7 @@ try { tg.BackButton.onClick(back); } catch (e) {}
 /* LIST */
 let LTAB = "s";
 async function listView(){
-  VIEW = "list"; const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
+  VIEW = "list"; auStop(); const app = $("app"); app.innerHTML = `<div class="load">${T("loading")}</div>`;
   let M; try { M = await meta(); } catch (e) { app.innerHTML = `<div class="load">${T("err")}</div>`; return; }
   app.innerHTML = `<div class="top" style="display:flex;align-items:center;gap:10px"><button class="ib" id="bk">‹</button><h1 style="margin:0;flex:1">📖 ${esc(T("title"))}</h1><button class="ib" id="stb">⚙️</button></div>
    <input class="search" id="q" placeholder="${esc(T("search"))}" autocomplete="off">
@@ -302,10 +311,11 @@ async function readerView(n, a){
   const m = M.s[n - 1];
   const st = S.style, code = w => st === "v1" ? w[1] : w[2], fpOf = (w, p) => w.length > 5 ? (st === "v1" ? w[5] : w[6]) : p;
   const VW = {}, PGS = []; for (let p = m.p[0]; p <= m.p[1]; p++) PGS.push(p);
-  try { const pds = await Promise.all(PGS.map(p => pageData(p))); pds.forEach((d, k) => d.w.forEach(w => (VW[w[3]] = VW[w[3]] || []).push([code(w), fpOf(w, PGS[k])]))); } catch (e) {}
+  try { const pds = await Promise.all(PGS.map(p => pageData(p))); pds.forEach((d, k) => d.w.forEach(w => (VW[w[3]] = VW[w[3]] || []).push([code(w), fpOf(w, PGS[k]), w[4] ? "" : 1])));
+    Object.values(VW).forEach(ws => { let c = 0; ws.forEach(x => { if (x[2]) x[2] = ++c; }); }); } catch (e) {}
   const verse = i => {
     const ws = VW[n + ":" + (i + 1)];
-    const arHtml = ws && ws.length ? `<div class="ar q ${st === "v4" && isDark() ? "inv" : ""}" data-pg="${[...new Set(ws.map(w => w[1]))].join(",")}" style="font-size:${S.fs}px">${ws.map(w => `<span style="font-family:'Q${st}_${w[1]}'">${w[0]}</span>`).join("<wbr>")}</div>`
+    const arHtml = ws && ws.length ? `<div class="ar q ${st === "v4" && isDark() ? "inv" : ""}" data-pg="${[...new Set(ws.map(w => w[1]))].join(",")}" style="font-size:${S.fs}px">${ws.map(w => `<span class="w" data-k="${n}:${i + 1}" data-wi="${w[2]}" style="font-family:'Q${st}_${w[1]}'">${w[0]}</span>`).join("<wbr>")}</div>`
       : `<div class="ar" style="font-size:${S.fs}px">${D.a[i]}</div>`;
     const tl = S.trl && D.tr[i] ? `<div class="tl">${esc(D.tr[i])}</div>` : ""; const tx = trText(D, i);
     return `<div class="vs ${S.last && S.last.s === n && S.last.a === i + 1 ? "mark" : ""}" id="v${i + 1}" data-a="${i + 1}"><div class="hd"><div class="num">${i + 1}</div></div>
@@ -315,7 +325,8 @@ async function readerView(n, a){
    <div class="sh"><div class="a">سورة ${m.ar}</div><div class="m">${esc(sname(m))} · ${m.m ? T("mk") : T("md")} · ${m.v} ${T("ay")}</div></div>
    ${m.bp ? `<div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}
    <div id="vl">${D.a.map((_, i) => verse(i)).join("")}</div>
-   <div class="nav2">${n > 1 ? `<button id="pv">‹ ${esc(M.s[n - 2].s)}</button>` : ""}${n < 114 ? `<button id="nx">${esc(M.s[n].s)} ›</button>` : ""}</div>`;
+   <div class="nav2">${n > 1 ? `<button id="pv">‹ ${esc(M.s[n - 2].s)}</button>` : ""}${n < 114 ? `<button id="nx">${esc(M.s[n].s)} ›</button>` : ""}</div>${plyHtml()}`;
+  plyBind();
   $("bk").onclick = () => go(""); $("stb").onclick = () => settings(() => readerView(n, CUR.a));
   $("mu").onclick = () => go(`p/${D.pg[Math.max(0, (CUR.a || 1) - 1)]}`);
   if ($("pv")) $("pv").onclick = () => go(`s/${n - 1}/1`); if ($("nx")) $("nx").onclick = () => go(`s/${n + 1}/1`);
@@ -333,16 +344,124 @@ function onScrollSave(){ clearTimeout(sst); sst = setTimeout(() => {
   for (const e of els) { if (e.getBoundingClientRect().bottom > 70) { cur = +e.dataset.a; break; } }
   CUR.a = cur; }, 250); }
 
+/* AUDIO: reciter, word highlight */
+const RECS = [[7,"Mishari al-Afasy"],[2,"Abdul Basit — Murattal"],[1,"Abdul Basit — Mujawwad"],[3,"As-Sudais"],[10,"Ash-Shuraym"],[6,"Al-Husary"],[12,"Al-Husary — Muallim"],[9,"Al-Minshawi — Murattal"],[8,"Al-Minshawi — Mujawwad"],[4,"Abu Bakr ash-Shatri"],[5,"Hani ar-Rifai"]];
+const AU = {a: new Audio(), cache: {}, ch: 0, key: "", mode: "", list: [], cur: null, raf: 0, state: "idle", lastWi: 0, token: 0};
+AU.a.preload = "auto";
+const SPEEDS = [1, 1.25, 1.5, 0.75];
+async function auLoad(ch){
+  const rc = S.rc, ck = rc + ":" + ch;
+  if (AU.cache[ck]) return AU.cache[ck];
+  const r = await fetch(`https://api.quran.com/api/v4/chapter_recitations/${rc}/${ch}?segments=true`);
+  if (!r.ok) throw new Error("audio api");
+  const f = (await r.json()).audio_file;
+  const list = (f.timestamps || []).map(t => ({key: t.verse_key, a: +t.verse_key.split(":")[1], from: t.timestamp_from, to: t.timestamp_to, seg: (t.segments || []).filter(s => s.length >= 3)}));
+  list.sort((x, y) => x.from - y.from);
+  return AU.cache[ck] = {url: f.audio_url, list};
+}
+async function auPlay(ch, a, mode){
+  const tk = ++AU.token; auStop(true);
+  let d; try { d = await auLoad(ch); } catch (e) { toast(T("aerr")); return; }
+  if (tk !== AU.token) return;
+  const v = d.list.find(x => x.a === a) || d.list[0]; if (!v) { toast(T("aerr")); return; }
+  AU.ch = ch; AU.mode = mode; AU.list = d.list; AU.cur = v; AU.state = "load"; auUi();
+  if (AU.a.src !== d.url) { AU.a.src = d.url; }
+  AU.a.playbackRate = S.sp || 1;
+  const start = () => { if (tk !== AU.token) return; try { AU.a.currentTime = v.from / 1000; } catch (e) {} AU.a.play().then(() => { AU.state = "play"; auUi(); auTick(); }).catch(() => { AU.state = "pause"; auUi(); toast(T("aerr")); }); };
+  if (AU.a.readyState >= 1) start(); else AU.a.addEventListener("loadedmetadata", start, {once: true});
+  auVerse(true);
+}
+function auStop(keepToken){ cancelAnimationFrame(AU.raf); try { AU.a.pause(); } catch (e) {} AU.state = "idle"; if (!keepToken) AU.token++; auClear(); auUi(); }
+function auToggle(){
+  if (AU.state === "play") { AU.a.pause(); AU.state = "pause"; cancelAnimationFrame(AU.raf); auUi(); }
+  else if (AU.state === "pause") { AU.a.play(); AU.state = "play"; auUi(); auTick(); }
+  else { const s = auStart(); if (s) auPlay(s[0], s[1], "surah"); }
+}
+function auStart(){ if (VIEW === "page" && CUR.pgFirst) { const k = CUR.pgFirst.split(":"); return [+k[0], +k[1]]; } if (VIEW === "read") return [CUR.s, CUR.a || 1]; return null; }
+function auStep(dir){
+  if (AU.state === "idle") return;
+  const i = AU.list.indexOf(AU.cur), v = AU.list[i + dir]; if (!v) return;
+  const was = AU.state === "play"; AU.cur = v; try { AU.a.currentTime = v.from / 1000; } catch (e) {}
+  if (AU.mode === "verse") { AU.mode = "verse"; } if (!was) { AU.a.play(); AU.state = "play"; auTick(); } auVerse(true); auUi();
+}
+function auTick(){
+  cancelAnimationFrame(AU.raf);
+  const loop = () => {
+    if (AU.state !== "play") return;
+    const t = AU.a.currentTime * 1000; let v = AU.cur;
+    if (v && t >= v.to - 15) {
+      if (AU.mode === "verse") { if (S.rep) { AU.a.currentTime = v.from / 1000; } else { AU.a.pause(); AU.state = "pause"; AU.cur = v; auPaint(0); auUi(); return; } }
+      else { const nv = AU.list.find(x => t >= x.from && t < x.to) || AU.list[AU.list.indexOf(v) + 1]; if (!nv) { auStop(); return; } AU.cur = v = nv; auVerse(true); }
+    }
+    let wi = 0; if (v && v.seg.length) { for (const s of v.seg) { if (t >= s[1]) wi = s[0]; else break; } }
+    if (wi !== AU.lastWi) { AU.lastWi = wi; auPaint(wi); }
+    AU.raf = requestAnimationFrame(loop);
+  };
+  AU.raf = requestAnimationFrame(loop);
+}
+AU.a.addEventListener("ended", () => { if (AU.state !== "idle") auStop(); });
+async function auVerse(scroll){
+  const v = AU.cur; if (!v) return; AU.lastWi = 0; auClear(); CUR.playing = v.key;
+  if (scroll) {
+    if (VIEW === "page") { const D = await surah(AU.ch), pn = D.pg[v.a - 1]; if (pn && pn !== CUR.p) { go(`p/${pn}`); return; } }
+    else if (VIEW === "read") { const el = $("v" + v.a); if (el && AU.mode === "surah") el.scrollIntoView({block: "center", behavior: "smooth"}); }
+  }
+  auPaint(0); auUi();
+}
+function auClear(){ document.querySelectorAll(".w.av,.w.aw").forEach(e => e.classList.remove("av", "aw")); }
+function auPaint(wi){
+  const v = AU.cur; if (!v || AU.state === "idle") return;
+  document.querySelectorAll(".aw").forEach(e => e.classList.remove("aw"));
+  const sel = `.w[data-k="${v.key}"]`; document.querySelectorAll(sel).forEach(e => e.classList.add("av"));
+  if (wi) document.querySelectorAll(`${sel}[data-wi="${wi}"]`).forEach(e => e.classList.add("aw"));
+}
+function auUi(){
+  const b = $("pl1"); if (!b) return; const on = AU.state === "play", ld = AU.state === "load";
+  b.textContent = ld ? "⏳" : on ? "⏸" : "▶️"; $("plt").textContent = AU.cur && AU.state !== "idle" ? AU.cur.key : T("pl_idle");
+  $("pls").textContent = (S.sp || 1) + "×"; $("plr").classList.toggle("on", !!S.rep);
+}
+function plyHtml(){ return `<div class="ply" id="ply"><button id="pl0">⏮</button><button id="pl1" class="big">▶️</button><button id="pl2">⏭</button><span id="plt" class="plt"></span><button id="pls">1×</button><button id="plr">🔁</button></div>`; }
+function plyBind(){
+  $("pl1").onclick = () => { haptic(); auToggle(); }; $("pl0").onclick = () => auStep(-1); $("pl2").onclick = () => auStep(1);
+  $("pls").onclick = () => { const i = SPEEDS.indexOf(S.sp || 1); S.sp = SPEEDS[(i + 1) % SPEEDS.length]; AU.a.playbackRate = S.sp; save(); auUi(); };
+  $("plr").onclick = () => { S.rep = !S.rep; save(); toast(T(S.rep ? "rep_on" : "rep_off")); auUi(); };
+  auUi(); if (AU.state !== "idle") auPaint(AU.lastWi);
+}
+
 /* verse sheet */
 async function verseSheet(n, a, from){
-  const M = await meta(), D = await surah(n), m = M.s[n - 1], i = a - 1, tx = trText(D, i);
+  const M = await meta(), D = await surah(n), m = M.s[n - 1], i = a - 1;
+  const tl = S.tr !== "off" ? S.tr : ({uzc: "uz", ar: "en"}[LANG] || LANG), trw = D[tl] && D[tl][i] ? (tl === "uz" && LANG === "uzc" ? toCyr(D[tl][i]) : D[tl][i]) : "";
+  const refTxt = `${m.s} ${n}:${a}`;
   $("sbox").innerHTML = `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${esc(m.s)} · ${n}:${a}</b><button class="ib" id="sx">✕</button></div>
-   <div class="ar">${D.a[i]}</div>${S.trl && D.tr[i] ? `<div class="sub" style="font-style:italic">${esc(D.tr[i])}</div>` : ""}${tx ? `<div style="line-height:1.55;margin-top:6px">${esc(tx)}</div>` : ""}
-   <div class="acts"><button class="pri" id="a1">🔖 ${esc(T("mark"))}</button><button id="a2">📋 ${esc(T("copy"))}</button><button id="a3">${from === "p" ? "📖 " + esc(T("open_v")) : "📄 " + esc(T("open_p"))}</button></div>`;
-  $("sheet").hidden = false; $("sx").onclick = closeSheet; $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(); };
+   <div class="ar">${D.a[i]}</div><div id="trb" class="sub" style="font-style:italic;display:${S.tr !== "off" ? "block" : "none"}">${esc(trw || T("no_tr"))}</div>
+   <div class="acts4"><button class="pri" id="b_l">🔊 ${esc(T("listen"))}</button><button id="b_t">🌐 ${esc(T("transl"))}</button><button id="b_c">📋 ${esc(T("copy"))}</button><button id="b_s">📤 ${esc(T("share"))}</button></div>
+   <div class="acts2"><button id="a1">🔖 ${esc(T("mark"))}</button><button id="a3">${from === "p" ? "📖 " + esc(T("open_v")) : "📄 " + esc(T("open_p"))}</button></div><div id="shx"></div>`;
+  $("sheet").classList.remove("sv"); $("sheet").hidden = false; $("sx").onclick = closeSheet; $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(); };
+  const plain = `${D.a[i]}\n${trw ? trw + "\n" : ""}— ${refTxt}`;
+  $("b_l").onclick = () => { closeSheet(); auPlay(n, a, "verse"); };
+  $("b_t").onclick = () => { const e = $("trb"); e.style.display = e.style.display === "none" ? "block" : "none"; };
+  $("b_c").onclick = async () => { try { await navigator.clipboard.writeText(plain); } catch (e) { const ta = document.createElement("textarea"); ta.value = plain; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) {} ta.remove(); } toast(T("copied")); };
+  $("b_s").onclick = () => {
+    $("shx").innerHTML = `<div class="acts2" style="margin-top:6px"><button id="s_t">📝 ${esc(T("s_text"))}</button><button id="s_p">🖼 ${esc(T("s_pic"))}</button></div><div id="shp"></div>`;
+    $("s_t").onclick = () => { const link = "https://t.me/MawaqitTimeBot"; const u = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(plain);
+      try { tg.openTelegramLink(u); } catch (e) { if (navigator.share) navigator.share({text: plain + "\n" + link}).catch(() => {}); else window.open(u, "_blank"); } };
+    $("s_p").onclick = () => sharePic(n, a);
+  };
   $("a1").onclick = () => { S.last = {s: n, a, p: D.pg[i], mode: from === "p" ? "p" : "v"}; save(); toast(T("marked")); document.querySelectorAll(".vs.mark").forEach(e => e.classList.remove("mark")); const e = $("v" + a); if (e) e.classList.add("mark"); closeSheet(); };
-  $("a2").onclick = async () => { const t = `${D.a[i]}\n${tx}\n— ${m.s} ${n}:${a}`; try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) {} ta.remove(); } toast(T("copied")); };
   $("a3").onclick = () => { closeSheet(); if (from === "p") go(`s/${n}/${a}`); else go(`p/${D.pg[i]}/${n}:${a}`); };
+}
+let SHBG = 0;
+async function sharePic(n, a){
+  const box = $("shp"); box.innerHTML = `<div class="sub" style="text-align:center;padding:12px">${esc(T("sending"))}</div>`;
+  const call = async () => { const r = await fetch("/api/qpic_prepare", {method: "POST", headers: {"Content-Type": "application/json", "X-Init-Data": (tg && tg.initData) || ""}, body: JSON.stringify({s: n, a, bg: SHBG})}); if (!r.ok) throw new Error("x"); return r.json(); };
+  let j; try { j = await call(); } catch (e) { box.innerHTML = `<div class="sub" style="text-align:center">${esc(T("err"))}</div>`; return; }
+  box.innerHTML = `<img class="shp" src="${j.url}" alt=""><div class="acts2"><button id="s_bg">🎨 ${esc(T("bgn"))}</button><button id="s_go" class="pri" style="background:var(--gold);color:var(--on-gold);font-weight:700">📤 ${esc(T("send"))}</button></div>`;
+  $("s_bg").onclick = () => { SHBG = (SHBG + 1) % 10; sharePic(n, a); };
+  $("s_go").onclick = () => {
+    if (j.id && tg && tg.shareMessage) { try { tg.shareMessage(j.id, ok => { if (ok) toast(T("s_done")); }); return; } catch (e) {} }
+    try { tg.openLink(j.url); } catch (e) { window.open(j.url, "_blank"); }
+  };
 }
 function closeSheet(){ $("sheet").hidden = true; $("sheet").classList.remove("sv"); }
 
@@ -355,6 +474,7 @@ function settings(after){
   $("sbox").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>⚙️ ${esc(T("set"))}</b><button class="ib" id="sx">✕</button></div><div class="set">
    <label>${esc(T("th"))}</label><div class="thm" id="c3">${ths.map(([k,c]) => `<button data-v="${k}" class="${S.th === k ? "on" : ""}"><i style="background:${c}"></i>${esc(T("th_" + k))}</button>`).join("")}</div>
    <label>${esc(T("style"))}</label><div class="sty" id="c2">${sts.map(([k,v]) => `<button data-v="${k}" class="${S.style === k ? "on" : ""}"><div class="pv" id="pv_${k}">…</div><b>${esc(v)}</b></button>`).join("")}</div>
+   <label>${esc(T("rc"))}</label><div class="rcs" id="c4">${RECS.map(([k,v]) => `<button data-v="${k}" class="${S.rc === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
    <label>${esc(T("fs"))}: <span id="fsv">${S.fs}</span></label><input type="range" id="fs" min="20" max="48" value="${S.fs}">
    <label>${esc(T("tran"))}</label><div class="chips" id="c1">${trs.map(([k,v]) => `<button class="chip ${S.tr === k ? "on" : ""}" data-v="${k}">${esc(v)}</button>`).join("")}</div>
    <div class="toggle"><span>${esc(T("trl"))}</span><div class="sw ${S.trl ? "on" : ""}" id="trl"></div></div></div>`;
@@ -365,6 +485,7 @@ function settings(after){
   $("c1").querySelectorAll("button").forEach(b => b.onclick = () => { S.tr = b.dataset.v; save(); mark("c1", b); refreshView(); });
   $("c2").querySelectorAll("button").forEach(b => b.onclick = () => { S.style = b.dataset.v; save(); mark("c2", b); haptic(); refreshView(); });
   $("c3").querySelectorAll("button").forEach(b => b.onclick = () => { S.th = b.dataset.v; save(); applyQT(); mark("c3", b); haptic(); previews(); refreshView(); });
+  $("c4").querySelectorAll("button").forEach(b => b.onclick = () => { S.rc = +b.dataset.v; save(); mark("c4", b); haptic(); if (AU.state !== "idle" && AU.cur) auPlay(AU.ch, AU.cur.a, AU.mode); });
   $("trl").onclick = () => { S.trl = !S.trl; save(); $("trl").classList.toggle("on", S.trl); refreshView(); };
   $("fs").oninput = () => { S.fs = +$("fs").value; $("fsv").textContent = S.fs; save(); if (VIEW === "page") fitPage(); else if (VIEW === "read") document.querySelectorAll(".vs .ar").forEach(e => e.style.fontSize = S.fs + "px"); };
   previews();
@@ -398,11 +519,13 @@ async function pageView(p, hl){
   const need = new Set(d.w.map(fpOf)); await Promise.all([...need].map(x => fontFor(st, x)));
   fontFor(st, p + 1 <= 604 ? p + 1 : p); if (p > 1) fontFor(st, p - 1);
   const lines = {}; d.w.forEach(w => (lines[w[0]] = lines[w[0]] || []).push(w));
+  const k0 = d.w[0][3]; let off0 = 0; if (p > 1) { try { const pv = await pageData(p - 1); off0 = pv.w.filter(w => w[3] === k0 && !w[4]).length; } catch (e) {} }
+  const wcnt = {}, wiOf = w => { if (w[4]) return ""; wcnt[w[3]] = (wcnt[w[3]] === undefined ? (w[3] === k0 ? off0 : 0) : wcnt[w[3]]) + 1; return wcnt[w[3]]; };
   const heads = {}; d.h.forEach(h => heads[h[0]] = h);
   let bw = null; if (d.h.some(h => h[1] === "B")) { bw = await bsmWords(); await fontFor(st, 1); }
   let body = "";
   for (let L = 1; L <= d.mx; L++) {
-    if (lines[L]) body += `<div class="ln j" data-l="${L}">` + lines[L].map(w => `<span class="w" data-k="${w[3]}" style="font-family:'Q${st}_${fpOf(w)}'">${code(w)}</span>`).join("") + `</div>`;
+    if (lines[L]) body += `<div class="ln j" data-l="${L}">` + lines[L].map(w => `<span class="w" data-k="${w[3]}" data-wi="${wiOf(w)}" style="font-family:'Q${st}_${fpOf(w)}'">${code(w)}</span>`).join("") + `</div>`;
     else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph"><span>سورة ${hm.ar}</span></div>`; }
     else if (heads[L] && heads[L][1] === "B" && bw) body += `<div class="ln c" data-l="b">` + bw.map(w => `<span class="w" style="font-family:'Q${st}_1'">${code(w)}</span>`).join("") + `</div>`;
     else body += `<div class="ln"></div>`;
@@ -412,7 +535,8 @@ async function pageView(p, hl){
    <div class="pg ${st === "v4" && isDark() ? "inv" : ""}" id="pg" style="color:var(--text)">${body}</div>
    <div class="pinfo"><span>${esc(m.ar)}</span><span>${T("page")} ${p} / 604</span></div>
    <div class="pn"><button id="nx">‹ ${esc(T("next"))}</button><input id="pj" type="number" min="1" max="604" value="${p}"><button id="pv">${esc(T("prev"))} ›</button></div>
-   <div class="sub" style="text-align:center">${esc(({v1:T("st1"),v2:T("st2"),v4:T("st4")})[st])}</div>`;
+   <div class="sub" style="text-align:center">${esc(({v1:T("st1"),v2:T("st2"),v4:T("st4")})[st])}</div>${plyHtml()}`;
+  CUR.pgFirst = d.w[0][3]; plyBind();
   $("bk").onclick = () => go(""); $("stb").onclick = () => settings(() => pageView(p)); 
   $("rd").onclick = () => { const k = (d.w[0][3]).split(":"); go(`s/${k[0]}/${k[1]}`); };
   $("nx").onclick = () => p < 604 && go(`p/${p + 1}`); $("pv").onclick = () => p > 1 && go(`p/${p - 1}`);

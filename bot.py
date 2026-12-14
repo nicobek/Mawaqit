@@ -4563,6 +4563,90 @@ async def page_quran_data(request):
     return resp
 
 
+
+# ───────────────────────── Quran verse card (picture to share) ─────────────────────────
+QPIC_CACHE = {}
+
+
+def qpic_sig(lang, s, a, bg, fs):
+    return hmac.new(BOT_TOKEN.encode(), f"qpic:{lang}:{s}:{a}:{bg}:{fs}".encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def _quran_json(rel):
+    data = QURAN_CACHE.get(rel)
+    if data is None:
+        data = QURAN_CACHE[rel] = (QURAN_DIR / rel).read_bytes()
+    return json.loads(data)
+
+
+async def qpic_bytes(lang, s, a, bg, fs):
+    key = (lang, s, a, bg, fs)
+    if key in QPIC_CACHE:
+        return QPIC_CACHE[key]
+    d, meta = _quran_json(f"s/{s}.json"), _quran_json("meta.json")
+    if not 1 <= a <= len(d["a"]):
+        raise ValueError("verse")
+    tl = {"ru": "ru", "uz": "uz", "uzc": "uz", "tg": "tg", "en": "en"}.get(lang)
+    tr = (d.get(tl) or [""] * len(d["a"]))[a - 1] if tl else ""
+    name = meta["s"][s - 1]
+    sname = name.get("ru") if lang == "ru" else name["s"]
+    if lang == "ar":
+        sname = name["ar"]
+    label = f"@{BOT_USERNAME}" if BOT_USERNAME else "Mawaqit"
+    loop = asyncio.get_running_loop()
+    jpg = await loop.run_in_executor(None, art.render_ayah, d["a"][a - 1], tr, f"{sname} · {s}:{a}", t(lang, "quran"), label, bg, fs)
+    if len(QPIC_CACHE) > 150:
+        QPIC_CACHE.clear()
+    QPIC_CACHE[key] = jpg
+    return jpg
+
+
+async def api_qpic_prepare(request):
+    """A ready photo message with a Quran verse card for Telegram's share window."""
+    tg_user, u, lang = await api_auth(request)
+    body = await read_json(request)
+    try:
+        s, a = int(body.get("s")), int(body.get("a"))
+        bg, fs = int(body.get("bg") or 0) % art.N_BG, int(body.get("fs") or 0) % art.N_FONT
+        if not 1 <= s <= 114 or a < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="bad verse")
+    uid = u["user_id"]
+    url = f"{WEBAPP_URL}/qpic/{lang}/{s}/{a}/{bg}/{fs}/{qpic_sig(lang, s, a, bg, fs)}.jpg"
+    try:
+        await qpic_bytes(lang, s, a, bg, fs)
+    except Exception:  # noqa: BLE001
+        log.exception("quran picture failed")
+        return web.json_response({"ok": False}, status=502)
+    pid = None
+    if body.get("prepare", True):
+        try:
+            res = InlineQueryResultPhoto(id=hashlib.md5(url.encode()).hexdigest(), photo_url=url, thumbnail_url=url, caption=f"@{BOT_USERNAME}")
+            pm = await request.app["bot"].save_prepared_inline_message(uid, res, allow_user_chats=True, allow_bot_chats=True,
+                                                                       allow_group_chats=True, allow_channel_chats=True)
+            pid = pm.id
+        except Exception:  # noqa: BLE001
+            log.exception("quran picture prepare failed")
+    return web.json_response({"ok": True, "id": pid, "url": url})
+
+
+async def page_qpic(request):
+    m = request.match_info
+    try:
+        lang, s, a, bg, fs = m["lang"], int(m["s"]), int(m["a"]), int(m["bg"]), int(m["fs"])
+    except ValueError:
+        raise web.HTTPNotFound()
+    if lang not in T or not hmac.compare_digest(qpic_sig(lang, s, a, bg, fs), m["sig"]):
+        raise web.HTTPNotFound()
+    try:
+        jpg = await qpic_bytes(lang, s, a, bg % art.N_BG, fs % art.N_FONT)
+    except Exception:  # noqa: BLE001
+        log.exception("quran picture failed")
+        raise web.HTTPServiceUnavailable()
+    return web.Response(body=jpg, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
 async def page_health(request):
     return web.Response(text="ok")
 
@@ -4595,7 +4679,7 @@ async def start_web(application=None):
                     web.post("/api/invoice", api_invoice), web.post("/api/donate/sent", api_donate_sent),
                     web.get("/api/admin/ai", api_admin_ai), web.post("/api/admin/ai", api_admin_ai),
                     web.post("/api/admin/hide", api_admin_hide),
-                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
+                    web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
