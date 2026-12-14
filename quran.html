@@ -32,7 +32,7 @@ html[data-qt="night"]{--bg:#070d1a;--card:rgba(21,31,51,.82);--page:rgba(10,18,3
 .ply button{min-width:40px;height:40px;border-radius:12px;background:var(--bg);font-size:16px;color:var(--text)}.ply button.big{min-width:54px;background:var(--gold);color:var(--on-gold);font-size:20px}
 .ply button.on{background:var(--gold-soft);outline:2px solid var(--gold)}.ply .plt{flex:1;text-align:center;font-weight:700;font-size:14px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wrap{padding-bottom:calc(86px + var(--safe-bottom))!important}
-.pg.inv .w.hl,.pg.inv .w.av,.ar.q.inv .w.av{background:rgba(118,81,0,.42);box-shadow:0 0 0 .14em rgba(118,81,0,.42)}.pg.inv .w.aw,.ar.q.inv .w.aw{background:rgba(118,81,0,.9)!important;box-shadow:0 0 0 .14em rgba(118,81,0,.9)}
+.pg.inv .w.hl,.pg.inv .w.av,.ar.q.inv .w.av{background:rgba(118,81,0,.22);box-shadow:0 0 0 .14em rgba(118,81,0,.22)}.pg.inv .w.aw,.ar.q.inv .w.aw{background:#f0c63c!important;border-radius:6px;box-shadow:0 0 0 .16em #f0c63c,0 0 14px 2px rgba(240,198,60,.8);color:#000}
 .w.aw{background:rgba(212,175,55,.5)!important;border-radius:6px;box-shadow:0 0 0 .14em rgba(212,175,55,.5)}
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.acts4 button{padding:13px 8px;border-radius:14px;background:var(--bg);font-size:15px;font-weight:600;color:var(--text)}
 .acts4 button.pri{background:var(--gold);color:var(--on-gold)}.acts2{display:flex;gap:8px}.acts2 button{flex:1;padding:9px 4px;border-radius:12px;background:var(--bg);color:var(--hint);font-size:13px}
@@ -91,7 +91,7 @@ h1{font-size:24px;margin:6px 0 2px}
 .ln{display:flex;flex-direction:row;direction:rtl;white-space:nowrap;align-items:center;min-height:1.9em;line-height:1.9}
 .pg.flow{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;row-gap:.2em}.pg.flow .ln{display:contents}.pg.flow .ln.c[data-l=b]{display:flex;width:100%;justify-content:center}.pg.flow .ph{width:100%}.pg.flow .w{margin:0 .13em;line-height:1.9}.ln.j{justify-content:space-between}.ln.c{justify-content:center;gap:.28em}
 .w{cursor:pointer;border-radius:4px}
-.w.hl,.w.av{background:rgba(212,175,55,.32);border-radius:0;outline:none;box-shadow:0 0 0 .14em rgba(212,175,55,.32)}
+.w.hl,.w.av{background:rgba(212,175,55,.16);border-radius:0;outline:none;box-shadow:0 0 0 .14em rgba(212,175,55,.16)}
 .pg.inv .w{filter:invert(1) hue-rotate(180deg)}.ph{max-width:100%;box-sizing:border-box;margin:0 2px;border:2px solid var(--gold);border-radius:10px;background:var(--gold-soft);text-align:center;color:var(--gold);font-family:"Amiri Quran","Amiri",serif;direction:rtl;padding:2px 0;line-height:1.6}
 .pinfo{display:flex;justify-content:space-between;color:var(--hint);font-size:13px;padding:0 4px}
 .pn{display:flex;gap:8px;align-items:center;margin:10px 0}
@@ -557,11 +557,12 @@ async function pageView(p, hl){
   const k0 = d.w[0][3]; let off0 = 0; if (p > 1) { try { const pv = await pageData(p - 1); off0 = pv.w.filter(w => w[3] === k0 && !w[4]).length; } catch (e) {} }
   const wcnt = {}, wiOf = w => { if (w[4]) return ""; wcnt[w[3]] = (wcnt[w[3]] === undefined ? (w[3] === k0 ? off0 : 0) : wcnt[w[3]]) + 1; return wcnt[w[3]]; };
   const heads = {}; d.h.forEach(h => heads[h[0]] = h);
-  let bw = null; if (d.h.some(h => h[1] === "B")) { bw = await bsmWords(); await fontFor(st, 1); }
+  const bsmX = L => { const h = heads[L]; return h && h[1] === "H" && h[2] !== 1 && h[2] !== 9 && !(heads[L + 1] && heads[L + 1][1] === "B") && lines[L + 1]; };
+  let bw = null; if (d.h.some(h => h[1] === "B") || d.h.some(h => bsmX(h[0]))) { bw = await bsmWords(); await fontFor(st, 1); }
   let body = "";
   for (let L = 1; L <= d.mx; L++) {
     if (lines[L]) body += `<div class="ln j" data-l="${L}">` + lines[L].map(w => `<span class="w" data-k="${w[3]}" data-wi="${wiOf(w)}" style="font-family:'Q${st}_${fpOf(w)}'">${code(w)}</span>`).join("") + `</div>`;
-    else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph"><span>سورة ${hm.ar}</span></div>`; }
+    else if (heads[L] && heads[L][1] === "H") { const hm = M.s[heads[L][2] - 1]; body += `<div class="ph"><span>سورة ${hm.ar}</span></div>`; if (bw && bsmX(L)) body += `<div class="ln c" data-l="b">` + bw.map(w => `<span class="w" style="font-family:'Q${st}_1'">${code(w)}</span>`).join("") + `</div>`; }
     else if (heads[L] && heads[L][1] === "B" && bw) body += `<div class="ln c" data-l="b">` + bw.map(w => `<span class="w" style="font-family:'Q${st}_1'">${code(w)}</span>`).join("") + `</div>`;
     else body += `<div class="ln"></div>`;
   }
