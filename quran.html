@@ -352,7 +352,7 @@ const SPEEDS = [1, 1.25, 1.5, 0.75];
 async function auLoad(ch){
   const rc = S.rc, ck = rc + ":" + ch;
   if (AU.cache[ck]) return AU.cache[ck];
-  const r = await fetch(`https://api.quran.com/api/v4/chapter_recitations/${rc}/${ch}?segments=true`);
+  let r; try { r = await fetch(`/api/qaudio/${rc}/${ch}`); if (!r.ok) throw 0; } catch (e) { r = await fetch(`https://api.quran.com/api/v4/chapter_recitations/${rc}/${ch}?segments=true`); }
   if (!r.ok) throw new Error("audio api");
   const f = (await r.json()).audio_file;
   const list = (f.timestamps || []).map(t => ({key: t.verse_key, a: +t.verse_key.split(":")[1], from: t.timestamp_from, to: t.timestamp_to, seg: (t.segments || []).filter(s => s.length >= 3)}));
