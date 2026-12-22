@@ -216,7 +216,7 @@ def _arch(d, x0, x1, ytop, ybottom, col, width=4, fill=None):
     d.line(poly, fill=col, width=width, joint="curve")
 
 
-@lru_cache(maxsize=12)
+@lru_cache(maxsize=3)
 def background(i, W, H):
     """Returns (image, palette). Each one is a different scene."""
     i %= N_BG
@@ -346,10 +346,21 @@ def _pill(img, d, W, y, label, pal, f):
     draw_text(d, (W / 2, y), label, f, ink)
 
 
+def _trim():
+    """Give freed memory back to the system (glibc keeps it otherwise)."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
 def _save(img):
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=92, optimize=True)
-    return buf.getvalue()
+    out = buf.getvalue()
+    _trim()
+    return out
 
 
 def render_ayah(arabic, translation, ref, header, bot_label, bg=0, fs=0):

@@ -4605,7 +4605,7 @@ async def qpic_bytes(lang, s, a, bg, fs):
     label = f"@{BOT_USERNAME}" if BOT_USERNAME else "Mawaqit"
     loop = asyncio.get_running_loop()
     jpg = await loop.run_in_executor(None, art.render_ayah, d["a"][a - 1], tr, f"{sname} · {s}:{a}", t(lang, "quran"), label, bg, fs)
-    if len(QPIC_CACHE) > 150:
+    if len(QPIC_CACHE) > 40:
         QPIC_CACHE.clear()
     QPIC_CACHE[key] = jpg
     return jpg
@@ -5146,7 +5146,7 @@ async def pic_bytes(u, kind, day_iso, bg, fs):
         date_line = f"{dd:02d}.{m:02d}.{y}  ·  {data['hday']} {HM[lang][data['hmonth'] - 1]} {data['hyear']}"
         jpg = await loop.run_in_executor(None, lambda: art.render_times(title, u["city"] or "", date_line, times_rows(lang, data),
                                                                         label, bg, fs, rtl=lang == "ar"))
-    if len(PIC_CACHE) > 120:
+    if len(PIC_CACHE) > 40:
         PIC_CACHE.clear()
     PIC_CACHE[key] = jpg
     return jpg
