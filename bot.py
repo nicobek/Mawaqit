@@ -13,6 +13,7 @@ Env vars:
   CONTACT       - (optional) your email/@username, sent to the geocoder as required by its usage policy
 """
 import asyncio
+import calendar
 import csv
 import hashlib
 import hmac
@@ -8893,7 +8894,7 @@ async def cmd_backupchat(update, ctx):
     if ch.type == "private":
         return await update.message.reply_text("Отправьте /backupchat в группе, куда бот будет присылать бэкапы.")
     await kv_set("backup_chat", str(ch.id))
-    await update.message.reply_text("✅ Бэкапы будут приходить сюда каждый день в 03:00 (Ташкент). Отправляю первый…")
+    await update.message.reply_text(f"✅ Бэкапы будут приходить сюда: {backup_when_text(backup_cfg())}. Отправляю первый…")
     try:
         await send_backup_to(ctx.bot, ch.id, "первый бэкап")
     except Exception as e:
@@ -8916,17 +8917,109 @@ async def cmd_backup(update, ctx):
 async def send_backup_to(bot, chat_id, why):
     data, n = await build_backup()
     await bot.send_document(chat_id, document=data, filename=f"mawaqit_backup_{datetime.utcnow():%Y%m%d_%H%M}.zip",
-                            caption=f"💾 Mawaqit: {why}\n🗄 {n} таблиц · {datetime.utcnow():%Y-%m-%d %H:%M} UTC")
+                            caption=f"💾 Mawaqit: {why}\n🗄 {n} таблиц · {datetime.now(BACKUP_TZ):%d.%m.%Y %H:%M} (Ташкент)")
 
 
-async def daily_backup_job(context):
-    chat = await kv_get("backup_chat", "")
-    if not chat:
+BACKUP_TZ = ZoneInfo("Asia/Tashkent")
+BACKUP_EVERY = [("0", "выкл"), ("1", "каждый день"), ("2", "раз в 2 дня"), ("3", "раз в 3 дня"), ("7", "раз в неделю"),
+                ("30", "раз в месяц")]
+BACKUP_WD = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+BACKUP_RETRY = {"at": 0.0}  # after a failed send: do not try again before this moment
+
+
+def backup_cfg():
+    """Schedule of the automatic backup, kept in BOT_CFG: every/time/wd/md + since (last change), last (last sent), err."""
+    c = BOT_CFG.setdefault("backup", {})
+    for k, v in {"every": "1", "time": "03:00", "wd": 0, "md": 1, "since": None, "last": None, "err": ""}.items():
+        c.setdefault(k, v)
+    return c
+
+
+def backup_next(c):
+    """Next moment of the automatic backup (Tashkent time), None when off. It is in the past when a backup was missed."""
+    if c["every"] == "0" or not c["since"]:
+        return None
+    base = datetime.fromisoformat(c["since"])
+    if c["last"]:
+        gap = int(c["every"]) - 1 if c["every"] in ("1", "2", "3") else 0
+        base = max(base, datetime.fromisoformat(c["last"]) + timedelta(days=gap))
+    base = base.astimezone(BACKUP_TZ)
+    hh, mm = (int(x) for x in c["time"].split(":"))
+    for i in range(63):
+        d = base.date() + timedelta(days=i)
+        if c["every"] == "7" and d.weekday() != c["wd"]:
+            continue
+        if c["every"] == "30" and d.day != min(c["md"], calendar.monthrange(d.year, d.month)[1]):
+            continue
+        slot = datetime(d.year, d.month, d.day, hh, mm, tzinfo=BACKUP_TZ)
+        if slot > base:
+            return slot
+    return None
+
+
+def backup_when_text(c):
+    """The schedule in words, for the group message."""
+    if c["every"] == "0":
+        return "автобэкап сейчас выключен"
+    txt = dict(BACKUP_EVERY)[c["every"]]
+    if c["every"] == "7":
+        txt += f" ({BACKUP_WD[c['wd']]})"
+    elif c["every"] == "30":
+        txt += f" ({c['md']}-го числа)"
+    return f"{txt} в {c['time']} (Ташкент)"
+
+
+async def backup_tick(context):
+    """Every minute: is it time for the automatic backup? A backup missed during a restart is sent right after it."""
+    c = backup_cfg()
+    now = datetime.now(timezone.utc)
+    if not c["since"]:
+        c["since"] = now.isoformat()
+        await save_bot_cfg()
+    nxt = backup_next(c)
+    if not nxt or now < nxt or _time.time() < BACKUP_RETRY["at"]:
         return
+    BACKUP_RETRY["at"] = _time.time() + 1800
     try:
-        await send_backup_to(context.bot, int(chat), "ежедневный бэкап")
-    except Exception as e:
-        log.warning("daily backup failed: %r", e)
+        chat = await POOL.fetchval("SELECT value FROM kv WHERE key = 'backup_chat'")
+        if not chat:
+            return
+        await send_backup_to(context.bot, int(chat), "автобэкап")
+    except Exception as e:  # noqa: BLE001
+        log.warning("auto backup failed: %r", e)
+        c["err"] = f"{now.astimezone(BACKUP_TZ):%d.%m %H:%M} {e}"[:200]
+        await save_bot_cfg()
+        return
+    c["last"], c["err"] = now.isoformat(), ""
+    BACKUP_RETRY["at"] = 0.0
+    await save_bot_cfg()
+    log.info("auto backup sent, next: %s", backup_next(c))
+
+
+def backup_patch(p):
+    """New schedule from the mini app."""
+    c = backup_cfg()
+    old = (c["every"], c["time"], c["wd"], c["md"])
+    if str(p.get("every")) in dict(BACKUP_EVERY):
+        c["every"] = str(p["every"])
+    if isinstance(p.get("time"), str) and re.match(r"^([01][0-9]|2[0-3]):[0-5][0-9]$", p["time"]):
+        c["time"] = p["time"]
+    if type(p.get("wd")) is int and 0 <= p["wd"] <= 6:
+        c["wd"] = p["wd"]
+    if type(p.get("md")) is int and 1 <= p["md"] <= 31:
+        c["md"] = p["md"]
+    if old != (c["every"], c["time"], c["wd"], c["md"]):
+        c["since"], c["err"] = datetime.now(timezone.utc).isoformat(), ""  # a new schedule never fires for a past time
+        BACKUP_RETRY["at"] = 0.0
+
+
+async def backup_view():
+    c = backup_cfg()
+    nxt = backup_next(c)
+    return {"every": c["every"], "time": c["time"], "wd": c["wd"], "md": c["md"], "err": c["err"], "options": BACKUP_EVERY,
+            "chat": bool(await kv_get("backup_chat", "")),
+            "last": f"{datetime.fromisoformat(c['last']).astimezone(BACKUP_TZ):%d.%m.%Y %H:%M}" if c["last"] else "",
+            "next": f"{nxt:%d.%m.%Y %H:%M}" if nxt else ""}
 
 
 async def admin_bset_text(update, ctx, state):
@@ -9278,6 +9371,8 @@ async def api_admin_botcfg(request):
                 inv["mode"] = b["invite"]["mode"]
             if b["invite"].get("clear_custom"):
                 inv["custom"] = {}
+        if isinstance(b.get("backup_auto"), dict):
+            backup_patch(b["backup_auto"])
         if b.get("backup"):
             async def _send_backup():
                 data, n = await build_backup()
@@ -9295,7 +9390,7 @@ async def api_admin_botcfg(request):
         "ok": True, "note": note, "cfg": c, "features": [[k, n] for k, n in FEATURES], "menu_items": MENU_ITEMS,
         "texts": {k: v[0] for k, v in TEXT_KEYS.items()}, "profile_langs": PROFILE_LANGS,
         "defaults": {f: _opts_for(f) for f in DEFAULT_FIELDS}, "pm_names": [PN["ru"][k.lower()] for k in EVENTS],
-        "invite": invite_cfg(),
+        "invite": invite_cfg(), "backup": await backup_view(),
         "sys": {"uptime": up, "db": await POOL.fetchval("SELECT pg_size_pretty(pg_database_size(current_database()))"),
                 "errors": [[e[0].strftime("%d.%m %H:%M"), e[1]] for e in list(ERRBUF)]}})
 
@@ -9658,7 +9753,7 @@ def main():
     app.job_queue.run_repeating(menu_buttons_job, interval=120, first=120)
     app.job_queue.run_once(prefetch_ayahs, 60)
     app.job_queue.run_once(check_backup_ai, 30)
-    app.job_queue.run_daily(daily_backup_job, time=dtime(22, 0, tzinfo=timezone.utc), name="daily_backup")  # 03:00 Tashkent
+    app.job_queue.run_repeating(backup_tick, interval=60, first=20)  # schedule: mini app → admin → bot
     app.job_queue.run_repeating(bc_scheduler, interval=30, first=45)
     app.add_handler(InlineQueryHandler(on_inline), group=1)
     app.add_handler(PreCheckoutQueryHandler(on_precheckout), group=1)

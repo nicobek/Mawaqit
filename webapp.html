@@ -2504,7 +2504,7 @@ let BOT_PL = "ru";
 async function adBot(data) {
   if (!data) { adLoading(); try { data = await apiAdmin("/api/admin/botcfg"); } catch (e) { return adBody(`<div class="muted">Не удалось загрузить</div>`); } }
   if (data.note) toast(data.note);
-  const c = data.cfg, feat = k => c.feat[k] !== false, hide = new Set(c.hide || []), d = c.defaults || {}, sub = c.sub || {}, inv = data.invite;
+  const c = data.cfg, feat = k => c.feat[k] !== false, hide = new Set(c.hide || []), d = c.defaults || {}, sub = c.sub || {}, inv = data.invite, bk = data.backup;
   const sw = (id, label, on) => `<div class="sw ${on ? "on" : ""}" id="${id}"><span>${esc(label)}</span><span class="tg"></span></div>`;
   const chipsH = (attr, opts, cur) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip ${String(v) === String(cur) ? "on" : ""}" ${attr}="${esc(v)}">${esc(l)}</button>`).join("")}</div>`;
   const menuRows = c.menu.map((row, i) => `<div class="card" style="padding:10px 12px"><div class="row between"><div style="min-width:0">${row.map(k =>
@@ -2533,6 +2533,13 @@ async function adBot(data) {
       <div class="chips">${data.pm_names.map((n, i) => `<button class="chip on" data-pm="${i}">${PMI[pm[i]]} ${esc(n)}</button>`).join("")}</div></div>
     <h2>🤝 Карточка приглашения</h2><div class="card">${chipsH("data-inv", [["video", "🎬 Видео"], ["photo", "🖼 Фото"]], inv.mode)}
       <div class="sub" style="margin-top:8px">${inv.custom && inv.custom.all ? `Загружена своя карточка (${esc(inv.custom.all.type)}). <button class="chip" id="bInvClr">🗑 Убрать</button>` : "Своя карточка не загружена — показываются наши, на языке человека. Загрузить свою: бот → 🛠 → ⚙️ Настройки бота → 🤝 Карточка приглашения."}</div></div>
+    <h2>💾 Автобэкап</h2><div class="card">${chipsH("data-bke", bk.options, bk.every)}
+      ${bk.every === "7" ? `<div class="lbl sub" style="margin:12px 0 6px">День недели</div>${chipsH("data-bkw", ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((n, i) => [i, n]), bk.wd)}` : ""}
+      ${bk.every === "30" ? `<div class="lbl sub" style="margin:12px 0 4px">Число месяца</div><select class="search" id="bkMd" style="background:var(--bg)">${Array.from({length: 31}, (_, i) => `<option value="${i + 1}" ${i + 1 === bk.md ? "selected" : ""}>${i + 1}</option>`).join("")}</select>${bk.md > 28 ? `<div class="sub">В коротких месяцах — в последний день.</div>` : ""}` : ""}
+      ${bk.every !== "0" ? `<div class="lbl sub" style="margin:12px 0 4px">Время (Ташкент)</div><div class="row" style="gap:8px"><input class="search" type="time" id="bkT" style="background:var(--bg);flex:1;min-width:0" value="${esc(bk.time)}"><button class="chip on" id="bkSave">Сохранить</button></div>` : ""}
+      <div class="sub" style="margin-top:10px">${bk.last ? `Последний: ${esc(bk.last)}<br>` : ""}${bk.next ? `Следующий: <b>${esc(bk.next)}</b>` : bk.every === "0" ? "Автобэкап выключен" : ""}</div>
+      ${bk.err ? `<div class="sub" style="margin-top:6px">⚠️ Не отправился: ${esc(bk.err)}. Бот повторяет попытку каждые 30 минут.</div>` : ""}
+      ${bk.chat ? "" : `<div class="sub" style="margin-top:6px">⚠️ Группа не выбрана. Добавьте бота в закрытую группу и отправьте там /backupchat.</div>`}</div>
     <h2>🖥 Система</h2><div class="card"><div class="sub">⏱ Работает: ${Math.floor(data.sys.uptime / 86400)} д ${Math.floor(data.sys.uptime % 86400 / 3600)} ч · 🗄 База: ${esc(data.sys.db)}</div>
       <div class="lbl sub" style="margin:10px 0 4px">Последние ошибки</div>${data.sys.errors.map(e => `<div class="sub">• ${esc(e[0])} ${esc(e[1])}</div>`).join("") || `<div class="sub">— ошибок нет 🎉</div>`}
       <button class="btn ghost" id="bBackup" style="background:var(--bg)">💾 Резервная копия (придёт в чат)</button><button class="btn ghost" id="bRestart" style="background:var(--bg)">♻️ Перезапустить бота</button></div>`);
@@ -2560,6 +2567,10 @@ async function adBot(data) {
   });
   document.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => post({invite: {mode: b.dataset.inv}}));
   if ($("bInvClr")) $("bInvClr").onclick = () => post({invite: {clear_custom: true}});
+  document.querySelectorAll("[data-bke]").forEach(b => b.onclick = () => post({backup_auto: {every: b.dataset.bke}}));
+  document.querySelectorAll("[data-bkw]").forEach(b => b.onclick = () => post({backup_auto: {wd: +b.dataset.bkw}}));
+  if ($("bkMd")) $("bkMd").onchange = () => post({backup_auto: {md: +$("bkMd").value}});
+  if ($("bkSave")) $("bkSave").onclick = () => { if (!$("bkT").value) return; post({backup_auto: {time: $("bkT").value.slice(0, 5)}}); toast("Сохранено ✓"); };
   $("bBackup").onclick = () => post({backup: true});
   $("bRestart").onclick = () => { try { tg.showConfirm("Перезапустить бота? Он будет недоступен около минуты.", ok => { if (ok) post({restart: true}); }); } catch (e) { post({restart: true}); } };
 }
