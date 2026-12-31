@@ -2533,7 +2533,7 @@ function lkOpen(l) {
     <div class="card center"><h1 style="margin:2px 0 6px">${esc(l.name)}</h1><div class="sub" dir="ltr" style="word-break:break-all">${esc(l.url)}</div>
       <button class="btn" id="lkCopy" style="margin-top:12px">🔗 Скопировать ссылку</button></div>
     <div class="stat adgrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[["👥", l.total, "всего"], ["🆕", l.fresh, "новых"], ["✅", l.total - l.blocked, "с ботом"], ["🧱", l.blocked, "ушли"]].map(([i, n, t]) => `<div class="card" style="padding:12px 4px">${i}<br><b style="font-size:20px">${n}</b><div class="sub">${t}</div></div>`).join("")}</div>
-    <div class="card"><b>📤 Отправить карточку</b><div class="sub" style="margin:4px 0 10px">Ссылка спрятана в @${esc(DATA.bot || "")} под видео или фото.</div>
+    <div class="card"><b>📤 Отправить карточку</b><div class="sub" style="margin:4px 0 10px">Ссылка спрятана в @${esc(DATA.bot || "")} под видео или фото. Карточка придёт в чат с ботом — перешлите её кому нужно.</div>
       <div class="chips">${LK.langs.map(x => `<button class="chip ${x === LK_LANG ? "on" : ""}" data-lkl="${x}">${LK_NAMES[x] || x}</button>`).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn" id="lkVid">🎬 Видео</button><button class="btn" id="lkPic">🖼 Фото</button></div></div>
     <h2>👥 Кто пришёл</h2><div id="lkPeople"></div>
@@ -2547,10 +2547,7 @@ function lkOpen(l) {
   document.querySelectorAll("[data-lkl]").forEach(b => b.onclick = () => { haptic(); LK_LANG = b.dataset.lkl; document.querySelectorAll("[data-lkl]").forEach(x => x.classList.toggle("on", x === b)); });
   const send = async (b, kind) => {
     haptic(); b.disabled = true; const body = {kind, link: l.code, lang: LK_LANG};
-    const chat = async () => { await apiPost("/api/invite_send", body); toast("Карточка пришла в чат с ботом — перешлите её"); };
-    try {
-      if (ver("8.0") && tg.shareMessage) { const r = await apiPost("/api/invite_prepare", body); tg.shareMessage(r.id, () => {}); } else await chat();
-    } catch (e) { try { await chat(); } catch (e2) { toast("Не получилось отправить"); } }
+    try { await apiPost("/api/invite_send", body); toast("Карточка пришла в чат с ботом ✓"); } catch (e) { toast("Не получилось отправить"); }
     b.disabled = false;
   };
   $("lkVid").onclick = e => send(e.currentTarget, "video"); $("lkPic").onclick = e => send(e.currentTarget, "photo");
