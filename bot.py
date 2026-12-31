@@ -6635,7 +6635,7 @@ def link_url(code):
 
 def share_caption(lang, link):
     """Caption of the friend card (HTML): the bot's @username, with a personal link under it."""
-    return t(lang, "fr_cap", bot=f'<a href="{html.escape(link)}">@{BOT_USERNAME}</a>')
+    return "<b>" + t(lang, "fr_cap", bot=f'<a href="{html.escape(link)}">@{BOT_USERNAME}</a>') + "</b>"
 
 
 async def link_visit(bot, user, code):
