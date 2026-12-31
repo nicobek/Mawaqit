@@ -641,7 +641,7 @@ html.lite #sky .b{animation:none;filter:blur(60px)}
 
   <section class="view" id="v-admin">
     <h1>🛠 Админка</h1>
-    <div class="seg adseg" id="adSeg"><button data-ad="dash">📊 Обзор</button><button data-ad="users">👥 Люди</button><button data-ad="chats">📢 Чаты</button><button data-ad="bc">📣 Рассылка</button><button data-ad="sys">🩺 Система</button><button data-ad="ai" hidden>🤖 ИИ</button><button data-ad="adm" hidden>👮 Админы</button><button data-ad="bot" hidden>⚙️ Бот</button></div>
+    <div class="seg adseg" id="adSeg"><button data-ad="dash">📊 Обзор</button><button data-ad="users">👥 Люди</button><button data-ad="chats">📢 Чаты</button><button data-ad="bc">📣 Рассылка</button><button data-ad="sys">🩺 Система</button><button data-ad="ai" hidden>🤖 ИИ</button><button data-ad="adm" hidden>👮 Админы</button><button data-ad="links" hidden>🔗 Ссылки</button><button data-ad="bot" hidden>⚙️ Бот</button></div>
     <div id="adBody" style="margin-top:10px"></div>
   </section>
 
@@ -2489,14 +2489,82 @@ const shortD = d => d.slice(8, 10) + "." + d.slice(5, 7);
 async function apiAdmin(path, body) {
   return body === undefined ? api(path) : apiPost(path, body);
 }
-const AD_NEED = {dash: "stats", users: "users", chats: "users", bc: "bc", sys: ["health", "export"], ai: "ai", adm: "main", bot: "main"};
+const AD_NEED = {dash: "stats", users: "users", chats: "users", bc: "bc", sys: ["health", "export"], ai: "ai", adm: "main", links: "main", bot: "main"};
 const canAd = p => { const a = (DATA && DATA.admin) || {perms: [], main: false}; return [].concat(p).some(x => x === "main" ? a.main : a.perms.includes(x)); };
 function renderAdmin() {
   const tabs = [...document.querySelectorAll("#adSeg button")];
   tabs.forEach(b => b.hidden = !canAd(AD_NEED[b.dataset.ad]));
   if (!canAd(AD_NEED[AD_TAB])) { const first = tabs.find(b => !b.hidden); if (!first) return adBody(`<div class="muted" style="padding:24px 4px">🔒 Нет доступных разделов. Попросите главного админа включить права.</div>`); AD_TAB = first.dataset.ad; }
   tabs.forEach(b => b.classList.toggle("on", b.dataset.ad === AD_TAB));
-  ({dash: adDash, users: () => adPeople("users"), chats: () => adPeople("chats"), bc: adBc, sys: adSys, ai: adAi, adm: adAdmins, bot: adBot})[AD_TAB]();
+  ({dash: adDash, users: () => adPeople("users"), chats: () => adPeople("chats"), bc: adBc, sys: adSys, ai: adAi, adm: adAdmins, links: () => adLinks(), bot: adBot})[AD_TAB]();
+}
+
+/* ── 🔗 tracked links (main admin only) ── */
+let LK = null, LK_LANG = "";
+const LK_NAMES = {ru: "Русский", en: "English", uz: "O‘zbekcha", uzc: "Ўзбекча", tg: "Тоҷикӣ", ar: "العربية"};
+async function copyText(s) {
+  haptic(); try { await navigator.clipboard.writeText(s); } catch (e) { const i = document.createElement("textarea"); i.value = s; document.body.appendChild(i); i.select(); try { document.execCommand("copy"); } catch (e2) {} i.remove(); }
+  toast("Ссылка скопирована ✓");
+}
+const lkNums = x => `👥 ${x.total} · ✅ ${x.total - x.blocked} · 🧱 ${x.blocked}`;
+async function adLinks(data) {
+  if (!data) { adLoading(); try { data = await apiAdmin("/api/admin/links"); } catch (e) { return adBody(`<div class="muted">Не удалось загрузить</div>`); } }
+  if (AD_TAB !== "links") return;
+  LK = data;
+  adBody(`<div class="card"><b>➕ Новая ссылка</b><input class="search" id="lkName" maxlength="60" style="background:var(--bg)" placeholder="Название, например: Ахмад">
+      <button class="btn" id="lkAdd">Создать</button><div class="sub" style="margin-top:8px">Название видишь только ты.</div></div>
+    <h2>🔗 Мои ссылки</h2><div class="plist">${data.links.map(l => `<button class="p" data-lk="${esc(l.code)}"><div class="av">🔗</div><div class="nm"><b>${esc(l.name)}</b><span class="sub">${lkNums(l)}</span></div><span class="sub">›</span></button>`).join("") || `<div class="muted" style="padding:10px 2px">Пока нет ссылок</div>`}</div>
+    <h2>🤝 Кто приводит друзей</h2><div class="sub" style="margin:-4px 2px 8px">Через кнопку «Поделиться» и личные ссылки.</div>
+    <div class="plist">${data.refs.map(p => `<button class="p" data-lref="${p.id}"><div class="av">${esc((p.name || "?").trim().charAt(0).toUpperCase() || "?")}</div><div class="nm"><b>${esc(p.name || p.username || p.id)}</b><span class="sub">${lkNums(p)}</span></div><span class="sub">›</span></button>`).join("") || `<div class="muted" style="padding:10px 2px">Пока никого</div>`}</div>
+    <div class="sub" style="margin-top:12px">👥 всего · ✅ пользуются · 🧱 заблокировали</div>`);
+  $("lkAdd").onclick = async () => {
+    const name = $("lkName").value.trim(); if (!name) return toast("Напишите название");
+    haptic(); $("lkAdd").disabled = true;
+    try { LK = await apiAdmin("/api/admin/links", {action: "create", name}); lkOpen(LK.links[0]); } catch (e) { toast("Ошибка"); $("lkAdd").disabled = false; }
+  };
+  document.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { haptic(); lkOpen(LK.links.find(l => l.code === b.dataset.lk)); });
+  document.querySelectorAll("[data-lref]").forEach(b => b.onclick = () => { haptic(); const p = LK.refs.find(x => String(x.id) === b.dataset.lref);
+    adBody(`<button class="btn ghost" id="lkBack">‹ Все ссылки</button><div class="card center"><h1 style="margin:2px 0">${esc(p.name || p.username || p.id)}</h1><div class="sub">${lkNums(p)}</div></div><div id="lkPeople"></div>`);
+    $("lkBack").onclick = () => adLinks(); window.scrollTo(0, 0); lkPeople("ref=" + p.id); });
+}
+function lkOpen(l) {
+  LK_LANG = LK_LANG || (LK.langs.includes(LANG) ? LANG : "ru");
+  adBody(`<button class="btn ghost" id="lkBack">‹ Все ссылки</button>
+    <div class="card center"><h1 style="margin:2px 0 6px">${esc(l.name)}</h1><div class="sub" dir="ltr" style="word-break:break-all">${esc(l.url)}</div>
+      <button class="btn" id="lkCopy" style="margin-top:12px">🔗 Скопировать ссылку</button></div>
+    <div class="stat adgrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[["👥", l.total, "всего"], ["🆕", l.fresh, "новых"], ["✅", l.total - l.blocked, "с ботом"], ["🧱", l.blocked, "ушли"]].map(([i, n, t]) => `<div class="card" style="padding:12px 4px">${i}<br><b style="font-size:20px">${n}</b><div class="sub">${t}</div></div>`).join("")}</div>
+    <div class="card"><b>📤 Отправить карточку</b><div class="sub" style="margin:4px 0 10px">Ссылка спрятана в @${esc(DATA.bot || "")} под видео или фото.</div>
+      <div class="chips">${LK.langs.map(x => `<button class="chip ${x === LK_LANG ? "on" : ""}" data-lkl="${x}">${LK_NAMES[x] || x}</button>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="lkVid">🎬 Видео</button><button class="btn" id="lkPic">🖼 Фото</button></div></div>
+    <h2>👥 Кто пришёл</h2><div id="lkPeople"></div>
+    <h2>⚙️ Настройки ссылки</h2><div class="card"><div class="sw ${l.notify ? "on" : ""}" id="lkNot"><span>🔔 Писать мне о каждом входе</span><span class="tg"></span></div>
+      <input class="search" id="lkRen" maxlength="60" style="background:var(--bg);margin-top:12px" value="${esc(l.name)}"><button class="btn ghost" id="lkRenB" style="background:var(--bg)">✏️ Переименовать</button>
+      <button class="btn ghost" id="lkDel" style="background:var(--bg)">🗑 Удалить ссылку</button></div>`);
+  window.scrollTo(0, 0);
+  const act = async (body, back) => { haptic(); try { LK = await apiAdmin("/api/admin/links", Object.assign({code: l.code}, body)); back ? adLinks(LK) : lkOpen(LK.links.find(x => x.code === l.code)); } catch (e) { toast("Ошибка"); } };
+  $("lkBack").onclick = () => adLinks();
+  $("lkCopy").onclick = () => copyText(l.url);
+  document.querySelectorAll("[data-lkl]").forEach(b => b.onclick = () => { haptic(); LK_LANG = b.dataset.lkl; document.querySelectorAll("[data-lkl]").forEach(x => x.classList.toggle("on", x === b)); });
+  const send = async (b, kind) => {
+    haptic(); b.disabled = true; const body = {kind, link: l.code, lang: LK_LANG};
+    const chat = async () => { await apiPost("/api/invite_send", body); toast("Карточка пришла в чат с ботом — перешлите её"); };
+    try {
+      if (ver("8.0") && tg.shareMessage) { const r = await apiPost("/api/invite_prepare", body); tg.shareMessage(r.id, () => {}); } else await chat();
+    } catch (e) { try { await chat(); } catch (e2) { toast("Не получилось отправить"); } }
+    b.disabled = false;
+  };
+  $("lkVid").onclick = e => send(e.currentTarget, "video"); $("lkPic").onclick = e => send(e.currentTarget, "photo");
+  $("lkNot").onclick = () => act({action: "notify", on: !l.notify});
+  $("lkRenB").onclick = () => { const name = $("lkRen").value.trim(); if (name) act({action: "rename", name}); };
+  $("lkDel").onclick = () => confirmBox(`Удалить «${l.name}»? Список пришедших тоже удалится, а сама ссылка будет просто открывать бота.`, () => act({action: "delete"}, true));
+  lkPeople("code=" + encodeURIComponent(l.code));
+}
+async function lkPeople(q) {
+  const el = $("lkPeople"); el.innerHTML = `<div class="muted">Загрузка…</div>`;
+  let r; try { r = await apiAdmin("/api/admin/links?" + q); } catch (e) { el.innerHTML = `<div class="muted">Не удалось загрузить</div>`; return; }
+  const st = p => p.status === "blocked" ? `🧱 Заблокировал${p.blocked_at ? ": " + fdate(p.blocked_at) : ""}` : p.status === "back" ? `🔄 Блокировал, вернулся: ${fdate(p.back_at)}` : "✅ Пользуется";
+  el.innerHTML = `<div class="plist">${r.people.map(p => `<button class="p" data-person="${p.id}"><div class="av">${esc((p.name || "?").trim().charAt(0).toUpperCase() || "?")}</div><div class="nm"><b>${esc(p.name || p.id)}</b>
+    <span class="sub">${esc([p.username ? "@" + p.username : "", LK_NAMES[p.lang] || "", (p.city || "").split(",")[0]].filter(Boolean).join(" · ") || "—")}</span><span class="sub" style="display:block">🕒 Вошёл: ${fdate(p.at)}${p.is_new ? "" : " · уже был в боте"}</span><span class="sub" style="display:block">${st(p)}</span></div></button>`).join("") || `<div class="muted" style="padding:10px 2px">Пока никто не пришёл</div>`}</div>`;
 }
 
 /* ── ⚙️ the bot itself (main admin only) ── */

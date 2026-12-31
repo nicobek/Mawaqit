@@ -24,6 +24,7 @@ import logging
 import math
 import os
 import re
+import secrets
 import time as _time
 from collections import deque
 from datetime import date, datetime, time as dtime, timedelta, timezone
@@ -1360,6 +1361,34 @@ CREATE TABLE IF NOT EXISTS msg_cleanup (
 );
 CREATE INDEX IF NOT EXISTS msg_cleanup_at ON msg_cleanup (at);
 CREATE INDEX IF NOT EXISTS users_referred_by ON users (referred_by);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS back_at    TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS links (
+    code       TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    owner_id   BIGINT NOT NULL,
+    notify     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS link_visits (
+    code     TEXT NOT NULL REFERENCES links (code) ON DELETE CASCADE,
+    user_id  BIGINT NOT NULL,
+    first_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    is_new   BOOLEAN NOT NULL,
+    PRIMARY KEY (code, user_id)
+);
+CREATE INDEX IF NOT EXISTS link_visits_user ON link_visits (user_id);
+CREATE OR REPLACE FUNCTION users_block_time() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+    IF NEW.blocked THEN NEW.blocked_at := now(); ELSE NEW.back_at := now(); END IF;
+    RETURN NEW;
+END $f$;
+DO $d$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'users_block_time' AND tgrelid = 'users'::regclass) THEN
+        CREATE TRIGGER users_block_time BEFORE UPDATE ON users FOR EACH ROW
+            WHEN (OLD.blocked IS DISTINCT FROM NEW.blocked) EXECUTE FUNCTION users_block_time();
+    END IF;
+END $d$;
 CREATE TABLE IF NOT EXISTS nvz_years (
     slug       TEXT PRIMARY KEY,
     data       TEXT NOT NULL,
@@ -2152,6 +2181,8 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         arg = ctx.args[0]
         if arg.startswith("r_") and arg[2:].isdigit():
             await credit_referral(ctx.bot, update.effective_user.id, int(arg[2:]))
+        elif arg.startswith("l_"):
+            await link_visit(ctx.bot, update.effective_user, arg[2:20])
         elif arg.startswith("ch_"):
             owner = await POOL.fetchval("SELECT owner FROM challenges WHERE code = $1", arg[3:20])
             await credit_referral(ctx.bot, update.effective_user.id, owner)
@@ -4771,6 +4802,7 @@ async def start_web(application=None):
                     web.get("/quran", page_quran), web.get("/quran/meta.json", page_quran_data, name="qmeta"), web.get("/quran/rec/{name}", page_qrec), web.get("/quran/{kind}/{name}", page_quran_data), web.get("/emoji.js", page_emoji_js), web.post("/api/qpic_prepare", api_qpic_prepare), web.get("/api/qaudio/{rc}/{ch}", api_qaudio), web.get("/api/qmp3/{rc}/{ch}", api_qmp3), web.get("/api/qev/{ch}/{a}", api_qev), web.get("/qpic/{lang}/{s}/{a}/{bg}/{fs}/{sig}.jpg", page_qpic), web.get("/emoji/{name}", page_emoji), web.get("/card/{name}", page_card), web.get("/ig/{name}", page_ig), web.get("/api/invite", api_invite),
                     web.post("/api/invite_prepare", api_invite_prepare), web.post("/api/invite_send", api_invite_send),
                     web.get("/api/admin/botcfg", api_admin_botcfg), web.post("/api/admin/botcfg", api_admin_botcfg),
+                    web.get("/api/admin/links", api_admin_links), web.post("/api/admin/links", api_admin_links),
                     web.get("/api/admin/bc2", api_admin_bc2), web.post("/api/admin/bc2", api_admin_bc2),
                     web.get("/api/admin/person_tools", api_admin_person_tools), web.post("/api/admin/person_tools", api_admin_person_tools)])
     WEB_RUNNER = web.AppRunner(app, access_log=None)
@@ -5926,9 +5958,10 @@ async def on_inline(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         cl = q.split()[1] if len(q.split()) > 1 and q.split()[1] in SHARE_CARD_LANGS else lang
         fid = await kv_get("share_card_" + cl)
         res = [InlineQueryResultCachedMpeg4Gif(id="card2_" + cl, mpeg4_file_id=fid,
-                                               caption=t(cl, "fr_cap", bot=f"@{BOT_USERNAME}"))] if fid else []
+                                               caption=share_caption(cl, ref_link(iq.from_user.id)),
+                                               parse_mode=ParseMode.HTML)] if fid else []
         try:
-            await iq.answer(res, cache_time=600, is_personal=False)
+            await iq.answer(res, cache_time=600, is_personal=True)
         except BadRequest as e:
             log.info("inline answer skipped: %s", e)
         return
@@ -6592,6 +6625,98 @@ async def credit_referral(bot, uid, ref_id):
         pass
     except Exception:  # noqa: BLE001
         log.exception("referral failed")
+
+
+# ───────────────────────── tracked links (main admin): who came by which link, who blocked the bot ─────────────────────────
+
+def link_url(code):
+    return f"https://t.me/{BOT_USERNAME}?start=l_{code}"
+
+
+def share_caption(lang, link):
+    """Caption of the friend card (HTML): the bot's @username, with a personal link under it."""
+    return t(lang, "fr_cap", bot=f'<a href="{html.escape(link)}">@{BOT_USERNAME}</a>')
+
+
+async def link_visit(bot, user, code):
+    """/start by a tracked link. Only the first visit by each link counts; newcomers are marked."""
+    try:
+        link = await POOL.fetchrow("SELECT * FROM links WHERE code = $1", code)
+        if not link or user.id == link["owner_id"]:
+            return
+        is_new = await POOL.fetchval(
+            "INSERT INTO link_visits (code, user_id, is_new) SELECT $1, $2, coalesce((SELECT NOT onboarded AND referred_by IS NULL "
+            "AND created_at > now() - interval '15 minutes' FROM users WHERE user_id = $2), FALSE) "
+            "AND NOT EXISTS (SELECT 1 FROM link_visits WHERE user_id = $2) "
+            "ON CONFLICT DO NOTHING RETURNING is_new", code, user.id)
+        if is_new is None or not link["notify"]:
+            return
+        who = esc(user.full_name or str(user.id)) + (f" · @{esc(user.username)}" if user.username else "")
+        await bot.send_message(link["owner_id"], f"🔗 <b>{esc(link['name'])}</b>\n{'🆕 Новый человек' if is_new else '👤 Уже был в боте'}: {who}",
+                               parse_mode=ParseMode.HTML, disable_notification=True)
+    except Exception:  # noqa: BLE001
+        log.exception("link visit failed")
+
+
+LINK_PEOPLE = ("SELECT u.user_id, u.full_name, u.username, u.lang, u.city, u.blocked, u.blocked_at, u.back_at, {cols} FROM {src} "
+               "ORDER BY at DESC LIMIT 500")
+
+
+def link_person(r):
+    iso = lambda x: x.isoformat() if x else None  # noqa: E731
+    returned = bool(not r["blocked"] and r["blocked_at"] and r["blocked_at"] > r["at"])
+    return {"id": r["user_id"], "name": r["full_name"], "username": r["username"], "lang": r["lang"], "city": r["city"],
+            "at": iso(r["at"]), "is_new": r["is_new"], "status": "blocked" if r["blocked"] else "back" if returned else "ok",
+            "blocked_at": iso(r["blocked_at"]) if r["blocked"] else None, "back_at": iso(r["back_at"]) if returned else None}
+
+
+async def api_admin_links(request):
+    uid = await admin_auth(request)
+    if not is_main(uid):
+        raise web.HTTPForbidden(text="main admin only")
+    if request.method == "POST":
+        b = await read_json(request)
+        act, code = b.get("action"), str(b.get("code") or "")
+        name = str(b.get("name") or "").strip()[:60]
+        if act == "create" and name:
+            code = secrets.token_hex(4)
+            await POOL.execute("INSERT INTO links (code, name, owner_id) VALUES ($1, $2, $3)", code, name, uid)
+        elif act == "rename" and name:
+            await POOL.execute("UPDATE links SET name = $2 WHERE code = $1", code, name)
+        elif act == "notify":
+            await POOL.execute("UPDATE links SET notify = $2 WHERE code = $1", code, bool(b.get("on")))
+        elif act == "delete":
+            await POOL.execute("DELETE FROM links WHERE code = $1", code)
+    q = request.query
+    if q.get("code"):
+        rows = await POOL.fetch(LINK_PEOPLE.format(cols="v.first_at AS at, v.is_new",
+                                                   src="link_visits v JOIN users u USING (user_id) WHERE v.code = $1"), q["code"])
+        return web.json_response({"ok": True, "people": [link_person(r) for r in rows]})
+    if q.get("ref", "").isdigit():
+        rows = await POOL.fetch(LINK_PEOPLE.format(cols="u.created_at AS at, TRUE AS is_new", src="users u WHERE u.referred_by = $1"),
+                                int(q["ref"]))
+        return web.json_response({"ok": True, "people": [link_person(r) for r in rows]})
+    rows = await POOL.fetch(
+        "SELECT l.code, l.name, l.notify, l.created_at, count(u.user_id) AS total, count(u.user_id) FILTER (WHERE v.is_new) AS fresh, "
+        "count(u.user_id) FILTER (WHERE u.blocked) AS blocked FROM links l LEFT JOIN link_visits v USING (code) "
+        "LEFT JOIN users u ON u.user_id = v.user_id GROUP BY l.code ORDER BY l.created_at DESC")
+    refs = await POOL.fetch(
+        "SELECT r.user_id, r.full_name, r.username, count(*) AS total, count(*) FILTER (WHERE u.blocked) AS blocked "
+        "FROM users u JOIN users r ON r.user_id = u.referred_by GROUP BY r.user_id ORDER BY total DESC LIMIT 50")
+    return web.json_response({
+        "ok": True, "langs": list(SHARE_CARD_LANGS),
+        "links": [{"code": r["code"], "name": r["name"], "notify": r["notify"], "created": r["created_at"].isoformat(),
+                   "url": link_url(r["code"]), "total": r["total"], "fresh": r["fresh"], "blocked": r["blocked"]} for r in rows],
+        "refs": [{"id": r["user_id"], "name": r["full_name"], "username": r["username"], "total": r["total"],
+                  "blocked": r["blocked"]} for r in refs]})
+
+
+async def invite_target(uid, lang, body):
+    """(link, card language) for the friend card: the sender's own link, or a tracked one picked by the main admin."""
+    code = body.get("link")
+    if code and is_main(uid) and await POOL.fetchval("SELECT 1 FROM links WHERE code = $1", str(code)):
+        return link_url(str(code)), body["lang"] if body.get("lang") in SHARE_CARD_LANGS else card_lang(lang)
+    return ref_link(uid), card_lang(lang)
 
 
 # ───────────────────────── monthly and yearly summary ─────────────────────────
@@ -9206,25 +9331,25 @@ async def api_invite_prepare(request):
     tg_user, u, lang = await api_auth(request)
     if not feat("share"):
         raise web.HTTPForbidden(text="off")
-    lang = card_lang((u or {}).get("lang") or lang)
     body = await read_json(request)
+    link, lang = await invite_target(int(tg_user["id"]), (u or {}).get("lang") or lang, body)
     kind = "photo" if body.get("kind") == "photo" else "video"
-    cap = t(lang, "fr_cap", bot=f"@{BOT_USERNAME}")
+    cap, pm_ = share_caption(lang, link), ParseMode.HTML
     custom = invite_custom(lang)
     rid = f"inv_{lang}_{kind}_{int(_time.time())}"
     if custom:
         typ, fid = custom["type"], custom["file_id"]
-        res = (InlineQueryResultCachedPhoto(id=rid, photo_file_id=fid, caption=cap) if typ == "photo" else
-               InlineQueryResultCachedVideo(id=rid, video_file_id=fid, title="Mawaqit", caption=cap) if typ == "video" else
-               InlineQueryResultCachedMpeg4Gif(id=rid, mpeg4_file_id=fid, caption=cap))
+        res = (InlineQueryResultCachedPhoto(id=rid, photo_file_id=fid, caption=cap, parse_mode=pm_) if typ == "photo" else
+               InlineQueryResultCachedVideo(id=rid, video_file_id=fid, title="Mawaqit", caption=cap, parse_mode=pm_) if typ == "video" else
+               InlineQueryResultCachedMpeg4Gif(id=rid, mpeg4_file_id=fid, caption=cap, parse_mode=pm_))
     elif kind == "photo":
-        res = InlineQueryResultPhoto(id=rid, photo_url=card_url(lang, "photo"), thumbnail_url=card_url(lang, "photo"), caption=cap,
+        res = InlineQueryResultPhoto(id=rid, photo_url=card_url(lang, "photo"), thumbnail_url=card_url(lang, "photo"), caption=cap, parse_mode=pm_,
                                      photo_width=1020, photo_height=1770)
     else:
         fid = await kv_get("share_card_" + lang)
-        res = InlineQueryResultCachedMpeg4Gif(id=rid, mpeg4_file_id=fid, caption=cap) if fid else \
+        res = InlineQueryResultCachedMpeg4Gif(id=rid, mpeg4_file_id=fid, caption=cap, parse_mode=pm_) if fid else \
             InlineQueryResultMpeg4Gif(id=rid, mpeg4_url=card_url(lang, "video"), thumbnail_url=card_url(lang, "photo"),
-                                      caption=cap, mpeg4_width=1020, mpeg4_height=1770, mpeg4_duration=7, thumbnail_mime_type="image/jpeg")
+                                      caption=cap, parse_mode=pm_, mpeg4_width=1020, mpeg4_height=1770, mpeg4_duration=7, thumbnail_mime_type="image/jpeg")
     try:
         pm = await request.app["bot"].save_prepared_inline_message(u["user_id"], res, allow_user_chats=True, allow_bot_chats=True,
                                                                    allow_group_chats=True, allow_channel_chats=True)
@@ -9239,39 +9364,41 @@ async def api_invite_send(request):
     """Old Telegram (no share window): the bot sends the card to the person's chat."""
     tg_user, u, lang = await api_auth(request)
     body = await read_json(request)
-    await send_share_card(request.app["bot"], u, "photo" if body.get("kind") == "photo" else "video")
+    link, cl = await invite_target(int(tg_user["id"]), (u or {}).get("lang") or lang, body)
+    await send_share_card(request.app["bot"], u, "photo" if body.get("kind") == "photo" else "video",
+                          *((link, cl) if body.get("link") else ()))
     return web.json_response({"ok": True})
 
 
-async def send_share_card(bot, u, kind=None):
+async def send_share_card(bot, u, kind=None, link=None, cl=None):
     lang = (u or {}).get("lang") or "en"
-    cl = card_lang(lang)
+    cl = cl or card_lang(lang)
     kind = kind or invite_cfg()["mode"]
-    cap = t(cl, "fr_cap", bot=f"@{BOT_USERNAME}")
+    cap = share_caption(cl, link or ref_link(u["user_id"]))
     chat = u["user_id"]
     custom = invite_custom(cl)
     other = "photo" if kind == "video" else "video"
     markup = kb([btn(t(lang, "fr_how"), "fr:how")],
-                *([[btn(t(lang, "fr_as_" + other), "fr:as:" + other)]] if not custom else []))
+                *([[btn(t(lang, "fr_as_" + other), "fr:as:" + other)]] if not custom else [])) if not link else None
     if custom:
         send = {"photo": bot.send_photo, "video": bot.send_video}.get(custom["type"], bot.send_animation)
-        return await send(chat, custom["file_id"], caption=cap, reply_markup=markup)
+        return await send(chat, custom["file_id"], caption=cap, parse_mode=ParseMode.HTML, reply_markup=markup)
     key = ("share_card_" if kind == "video" else "share_photo_") + cl
     fid = await kv_get(key)
     send = bot.send_animation if kind == "video" else bot.send_photo
     if fid:
         try:
-            return await send(chat, fid, caption=cap, reply_markup=markup)
+            return await send(chat, fid, caption=cap, parse_mode=ParseMode.HTML, reply_markup=markup)
         except BadRequest:
             log.warning("share card file id expired for %s", key)
     path = SHARE_CARD_DIR / f"mawaqit_card_{cl}.{'mp4' if kind == 'video' else 'jpg'}"
     with open(path, "rb") as f:
         if kind == "video":
-            msg = await bot.send_animation(chat, f, caption=cap, reply_markup=markup, width=1020, height=1770, duration=7,
+            msg = await bot.send_animation(chat, f, caption=cap, parse_mode=ParseMode.HTML, reply_markup=markup, width=1020, height=1770, duration=7,
                                            filename=f"mawaqit_{cl}.mp4")
             new = msg.animation.file_id if msg.animation else None
         else:
-            msg = await bot.send_photo(chat, f, caption=cap, reply_markup=markup)
+            msg = await bot.send_photo(chat, f, caption=cap, parse_mode=ParseMode.HTML, reply_markup=markup)
             new = msg.photo[-1].file_id if msg.photo else None
     if new:
         await kv_set(key, new)
